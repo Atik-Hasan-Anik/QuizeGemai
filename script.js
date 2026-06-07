@@ -55,11 +55,11 @@ function cacheDOM() {
     themeToggleBtn: document.getElementById('themeToggleBtn'),
     sunIcon: document.getElementById('sunIcon'),
     moonIcon: document.getElementById('moonIcon'),
-    
+
     // Status
     sidebarApiBadge: document.getElementById('sidebarApiBadge'),
     sidebarApiStatusText: document.getElementById('sidebarApiStatusText'),
-    
+
     // Dashboard Page
     statQuizzesGenerated: document.getElementById('statQuizzesGenerated'),
     statTotalQuestions: document.getElementById('statTotalQuestions'),
@@ -71,7 +71,7 @@ function cacheDOM() {
     dashboardMotivationText: document.getElementById('dashboardMotivationText'),
     dashboardRankBadge: document.getElementById('dashboardRankBadge'),
     dashboardRankLabel: document.getElementById('dashboardRankLabel'),
-    
+
     // Generator Page Form
     quizGeneratorForm: document.getElementById('quizGeneratorForm'),
     quizTopicInput: document.getElementById('quizTopic'),
@@ -83,7 +83,7 @@ function cacheDOM() {
     typeTrueFalse: document.getElementById('typeTrueFalse'),
     typeFillBlank: document.getElementById('typeFillBlank'),
     generateSubmitBtn: document.getElementById('generateSubmitBtn'),
-    
+
     // Generator Page Output Canvas
     quizResultWrapper: document.getElementById('quizResultWrapper'),
     quizPlaceholder: document.getElementById('quizPlaceholder'),
@@ -92,7 +92,7 @@ function cacheDOM() {
     renderedQuizTopic: document.getElementById('renderedQuizTopic'),
     renderedQuizDifficulty: document.getElementById('renderedQuizDifficulty'),
     questionsContainer: document.getElementById('questionsContainer'),
-    
+
     // Luxury Quiz Player Page
     quizPlayerTitle: document.getElementById('quizPlayerTitle'),
     quizPlayerTopic: document.getElementById('quizPlayerTopic'),
@@ -111,17 +111,17 @@ function cacheDOM() {
     quizPlayerTimerText: document.getElementById('quizPlayerTimerText'),
     quizPlayerTimerWidget: document.getElementById('quizPlayerTimerWidget'),
     dashboardTrophyGrid: document.getElementById('dashboardTrophyGrid'),
-    
+
     // Export Toolbar Buttons
     exportCopyBtn: document.getElementById('exportCopyBtn'),
     exportJsonBtn: document.getElementById('exportJsonBtn'),
     exportTxtBtn: document.getElementById('exportTxtBtn'),
     exportPrintBtn: document.getElementById('exportPrintBtn'),
-    
+
     // History Page
     historySearchInput: document.getElementById('historySearchInput'),
     historyGridContainer: document.getElementById('historyGridContainer'),
-    
+
     // Settings Page
     settingDefaultModel: document.getElementById('settingDefaultModel'),
     settingDefaultCount: document.getElementById('settingDefaultCount'),
@@ -130,7 +130,7 @@ function cacheDOM() {
     settingsClearKeyBtn: document.getElementById('settingsClearKeyBtn'),
     settingsChangeKeyBtn: document.getElementById('settingsChangeKeyBtn'),
     nuclearResetBtn: document.getElementById('nuclearResetBtn'),
-    
+
     // Overlays & Notifications
     authGateway: document.getElementById('authGateway'),
     gatewayAuthForm: document.getElementById('gatewayAuthForm'),
@@ -158,7 +158,7 @@ function setTheme(theme) {
   state.theme = theme;
   localStorage.setItem('quizgem_theme', theme);
   document.documentElement.setAttribute('data-theme', theme);
-  
+
   if (theme === 'dark') {
     DOM.sunIcon.style.display = 'none';
     DOM.moonIcon.style.display = 'block';
@@ -244,7 +244,7 @@ function applyInitialState() {
   // Render Stats & dashboard
   updateDashboardStats();
   renderDashboardActivity();
-  
+
   // Set default chips topics dynamically
   renderSuggestionChips();
 
@@ -254,12 +254,12 @@ function applyInitialState() {
 
 function navigateToPage(pageId) {
   state.currentPage = pageId;
-  
+
   if (activeQuizTimer) {
     clearInterval(activeQuizTimer);
     activeQuizTimer = null;
   }
-  
+
   // Deactivate all nav links and page views
   DOM.navLinks.forEach(link => {
     if (link.getAttribute('data-target') === pageId) {
@@ -280,8 +280,8 @@ function navigateToPage(pageId) {
   // Header updates depending on page
   let title = "Dashboard";
   let subtitle = "Overview of your generated quizzes and metrics";
-  
-  switch(pageId) {
+
+  switch (pageId) {
     case 'dashboard':
       title = "Dashboard";
       subtitle = "Overview of your generated quizzes and metrics";
@@ -345,10 +345,10 @@ function updateApiStatus(status) {
 function showToast(message, type = 'info') {
   const toast = document.createElement('div');
   toast.className = `toast toast-${type}`;
-  
+
   // Icon definition
   let iconSvg = '';
-  switch(type) {
+  switch (type) {
     case 'success':
       iconSvg = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
       break;
@@ -388,7 +388,7 @@ function showToast(message, type = 'info') {
 async function validateApiKey(key) {
   // Validation query sent directly to gemini-2.5-flash
   const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${key}`;
-  
+
   const payload = {
     contents: [
       {
@@ -424,12 +424,12 @@ async function validateApiKey(key) {
 // --- Quiz Generation API Pipeline ---
 async function fetchQuizFromAI(topic, difficulty, model, count, types) {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${state.apiKey}`;
-  
+
   // Convert friendly names to standard schema formats
   const typeLabels = types.map(t => {
-    if(t === 'multiple_choice') return "Multiple Choice (4 options)";
-    if(t === 'true_false') return "True/False (exactly two options: 'True' or 'False')";
-    if(t === 'fill_in_the_blank') return "Fill in the Blank (empty options array, exact correct text string)";
+    if (t === 'multiple_choice') return "Multiple Choice (4 options)";
+    if (t === 'true_false') return "True/False (exactly two options: 'True' or 'False')";
+    if (t === 'fill_in_the_blank') return "Fill in the Blank (empty options array, exact correct text string)";
     return t;
   });
 
@@ -475,9 +475,9 @@ Do not format with Markdown formatting like \`\`\`json. Return pure JSON only.`
                 "id": { "type": "INTEGER" },
                 "type": { "type": "STRING", "description": "Must be exactly 'multiple_choice', 'true_false', or 'fill_in_the_blank'" },
                 "questionText": { "type": "STRING" },
-                "options": { 
-                  "type": "ARRAY", 
-                  "items": { "type": "STRING" }, 
+                "options": {
+                  "type": "ARRAY",
+                  "items": { "type": "STRING" },
                   "description": "Array of choices. Keep empty for fill_in_the_blank."
                 },
                 "correctAnswer": { "type": "STRING", "description": "The correct answer value matching the option or blank text." },
@@ -507,13 +507,13 @@ Do not format with Markdown formatting like \`\`\`json. Return pure JSON only.`
   }
 
   const result = await response.json();
-  
+
   if (!result.candidates?.[0]?.content?.parts?.[0]?.text) {
     throw new Error("Invalid structure returned from Gemini models. No content parts found.");
   }
 
   let textResponse = result.candidates[0].content.parts[0].text.trim();
-  
+
   // Sanity strip markdown backticks just in case
   if (textResponse.startsWith('```')) {
     textResponse = textResponse.replace(/^```json\s*/i, '').replace(/```$/, '').trim();
@@ -533,7 +533,7 @@ function startLoadingSpinner() {
   DOM.loadingOverlay.classList.add('active');
   let counter = 0;
   DOM.loadingCopyText.textContent = loadingCopyPhrases[0];
-  
+
   loadingIntervalId = setInterval(() => {
     counter = (counter + 1) % loadingCopyPhrases.length;
     DOM.loadingCopyText.textContent = loadingCopyPhrases[counter];
@@ -578,7 +578,7 @@ function renderActiveQuiz(quiz) {
   DOM.renderedQuizTitle.textContent = quiz.quizTitle || "Untitled Assessment";
   DOM.renderedQuizTopic.textContent = quiz.topic || "General Topic";
   DOM.renderedQuizDifficulty.textContent = quiz.difficulty || "Medium";
-  
+
   DOM.questionsContainer.innerHTML = '';
 
   quiz.questions.forEach((q, idx) => {
@@ -614,7 +614,7 @@ function renderActiveQuiz(quiz) {
     if (q.type === 'multiple_choice' || q.type === 'true_false') {
       const optionsUl = document.createElement('ul');
       optionsUl.className = 'options-list';
-      
+
       q.options.forEach((opt, oIdx) => {
         const letter = String.fromCharCode(65 + oIdx); // A, B, C, D
         const li = document.createElement('li');
@@ -624,12 +624,12 @@ function renderActiveQuiz(quiz) {
         li.innerHTML = `
           <span><span class="option-letter">${letter}.</span><span class="option-text">${opt}</span></span>
         `;
-        
+
         // Option selection listener
         const handleSelection = () => {
           // Prevent double clicking
           if (li.classList.contains('disabled')) return;
-          
+
           const allOptions = optionsUl.querySelectorAll('.option-item');
           allOptions.forEach(item => item.classList.add('disabled'));
 
@@ -640,7 +640,7 @@ function renderActiveQuiz(quiz) {
           } else {
             li.classList.add('selected-incorrect');
             showToast("Incorrect Answer", "error");
-            
+
             // Reveal the correct option
             allOptions.forEach(item => {
               const itemTextNode = item.querySelector('.option-text');
@@ -671,21 +671,21 @@ function renderActiveQuiz(quiz) {
         optionsUl.appendChild(li);
       });
       actionArea.appendChild(optionsUl);
-    } 
+    }
     else if (q.type === 'fill_in_the_blank') {
       const inputWrapper = document.createElement('div');
       inputWrapper.className = 'blank-input-wrapper';
-      
+
       const input = document.createElement('input');
       input.type = 'text';
       input.className = 'form-control blank-input';
       input.placeholder = 'Type your short answer here...';
-      
+
       const submitBtn = document.createElement('button');
       submitBtn.type = 'button';
       submitBtn.className = 'btn btn-secondary blank-submit-btn';
       submitBtn.textContent = 'Submit';
-      
+
       const gradeBlankAnswer = () => {
         const value = input.value.trim();
         if (!value) {
@@ -736,7 +736,7 @@ function renderActiveQuiz(quiz) {
     // Accordion Explanation block
     const accordion = document.createElement('div');
     accordion.className = 'explanation-accordion';
-    
+
     const toggleBtn = document.createElement('button');
     toggleBtn.type = 'button';
     toggleBtn.className = 'explanation-toggle';
@@ -746,7 +746,7 @@ function renderActiveQuiz(quiz) {
         <polyline points="6 9 12 15 18 9"></polyline>
       </svg>
     `;
-    
+
     const contentPanel = document.createElement('div');
     contentPanel.className = 'explanation-content';
     contentPanel.innerHTML = `
@@ -760,7 +760,7 @@ function renderActiveQuiz(quiz) {
     toggleBtn.addEventListener('click', () => {
       toggleBtn.classList.toggle('active');
       contentPanel.classList.toggle('expanded');
-      
+
       if (contentPanel.classList.contains('expanded')) {
         contentPanel.style.maxHeight = contentPanel.scrollHeight + "px";
       } else {
@@ -785,7 +785,7 @@ function renderLuxuryQuizPlayer(quiz) {
   DOM.quizPlayerTitle.textContent = quiz.quizTitle || "Untitled Assessment";
   DOM.quizPlayerTopic.textContent = quiz.topic || "General Topic";
   DOM.quizPlayerDifficulty.textContent = quiz.difficulty || "Medium";
-  
+
   DOM.quizPlayerQuestionsList.innerHTML = '';
   DOM.quizPlayerQuestionsList.style.display = 'flex';
   DOM.quizPlayerScoreCard.style.display = 'none';
@@ -807,11 +807,11 @@ function renderLuxuryQuizPlayer(quiz) {
     activeQuizTimer = setInterval(() => {
       secondsLeft--;
       DOM.quizPlayerTimerText.textContent = `${secondsLeft}s`;
-      
+
       if (secondsLeft <= 10) {
         DOM.quizPlayerTimerWidget.classList.add('warning');
       }
-      
+
       if (secondsLeft <= 0) {
         clearInterval(activeQuizTimer);
         activeQuizTimer = null;
@@ -887,7 +887,7 @@ function renderLuxuryQuizPlayer(quiz) {
       });
 
       const percentage = Math.round((correctCount / total) * 100);
-      
+
       quiz.completed = true;
       quiz.score = correctCount;
       quiz.scorePercentage = percentage;
@@ -897,7 +897,7 @@ function renderLuxuryQuizPlayer(quiz) {
       setTimeout(() => {
         DOM.quizPlayerQuestionsList.style.display = 'none';
         DOM.quizPlayerScoreCard.style.display = 'flex';
-        
+
         DOM.scoreCirclePath.setAttribute('stroke-dasharray', `${percentage}, 100`);
         DOM.scorePercentageText.textContent = `${percentage}%`;
         DOM.scorePointsText.textContent = `You got ${correctCount} out of ${total} questions correct.`;
@@ -907,7 +907,7 @@ function renderLuxuryQuizPlayer(quiz) {
         else if (percentage >= 80) performance = "Outstanding Work!";
         else if (percentage >= 60) performance = "Great Effort!";
         DOM.scorePerformanceTag.textContent = performance;
-        
+
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }, 1500);
     }
@@ -946,7 +946,7 @@ function renderLuxuryQuizPlayer(quiz) {
     if (q.type === 'multiple_choice' || q.type === 'true_false') {
       const optionsUl = document.createElement('ul');
       optionsUl.className = 'options-list';
-      
+
       q.options.forEach((opt, oIdx) => {
         const letter = String.fromCharCode(65 + oIdx);
         const li = document.createElement('li');
@@ -956,14 +956,14 @@ function renderLuxuryQuizPlayer(quiz) {
         li.innerHTML = `
           <span><span class="option-letter">${letter}.</span><span class="option-text">${opt}</span></span>
         `;
-        
+
         const handleSelection = () => {
           if (li.classList.contains('disabled') || userAnswers[q.id]) return;
           if (activeQuizTimer) {
             clearInterval(activeQuizTimer);
             activeQuizTimer = null;
           }
-          
+
           const allOptions = optionsUl.querySelectorAll('.option-item');
           allOptions.forEach(item => item.classList.add('disabled'));
 
@@ -977,7 +977,7 @@ function renderLuxuryQuizPlayer(quiz) {
           } else {
             li.classList.add('selected-incorrect');
             showToast("Incorrect Answer", "error");
-            
+
             allOptions.forEach(item => {
               const itemTextNode = item.querySelector('.option-text');
               if (itemTextNode && itemTextNode.textContent.trim() === q.correctAnswer.trim()) {
@@ -1009,21 +1009,21 @@ function renderLuxuryQuizPlayer(quiz) {
         optionsUl.appendChild(li);
       });
       actionArea.appendChild(optionsUl);
-    } 
+    }
     else if (q.type === 'fill_in_the_blank') {
       const inputWrapper = document.createElement('div');
       inputWrapper.className = 'blank-input-wrapper';
-      
+
       const input = document.createElement('input');
       input.type = 'text';
       input.className = 'form-control blank-input';
       input.placeholder = 'Type your short answer here...';
-      
+
       const submitBtn = document.createElement('button');
       submitBtn.type = 'button';
       submitBtn.className = 'btn btn-secondary blank-submit-btn';
       submitBtn.textContent = 'Submit';
-      
+
       const gradeBlankAnswer = () => {
         const value = input.value.trim();
         if (!value) {
@@ -1081,7 +1081,7 @@ function renderLuxuryQuizPlayer(quiz) {
 
     const accordion = document.createElement('div');
     accordion.className = 'explanation-accordion';
-    
+
     const toggleBtn = document.createElement('button');
     toggleBtn.type = 'button';
     toggleBtn.className = 'explanation-toggle';
@@ -1091,7 +1091,7 @@ function renderLuxuryQuizPlayer(quiz) {
         <polyline points="6 9 12 15 18 9"></polyline>
       </svg>
     `;
-    
+
     const contentPanel = document.createElement('div');
     contentPanel.className = 'explanation-content';
     contentPanel.innerHTML = `
@@ -1105,7 +1105,7 @@ function renderLuxuryQuizPlayer(quiz) {
     toggleBtn.addEventListener('click', () => {
       toggleBtn.classList.toggle('active');
       contentPanel.classList.toggle('expanded');
-      
+
       if (contentPanel.classList.contains('expanded')) {
         contentPanel.style.maxHeight = contentPanel.scrollHeight + "px";
       } else {
@@ -1152,7 +1152,7 @@ function formatQuizAsPlainString(quiz) {
   quiz.questions.forEach((q, idx) => {
     output += `Question ${idx + 1} (${q.type === 'multiple_choice' ? 'Multiple Choice' : q.type === 'true_false' ? 'True/False' : 'Fill Blank'}):\n`;
     output += `${q.questionText}\n`;
-    
+
     if (q.type === 'multiple_choice' || q.type === 'true_false') {
       q.options.forEach((opt, oIdx) => {
         const letter = String.fromCharCode(65 + oIdx);
@@ -1161,7 +1161,7 @@ function formatQuizAsPlainString(quiz) {
     } else {
       output += `  [ Answer: _______________________ ]\n`;
     }
-    
+
     output += `\n`;
   });
 
@@ -1194,13 +1194,13 @@ function handleDownloadJson() {
   const jsonString = JSON.stringify(state.activeQuiz, null, 2);
   const blob = new Blob([jsonString], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
-  
+
   const a = document.createElement('a');
   a.href = url;
   a.download = `${state.activeQuiz.topic.toLowerCase().replace(/[^a-z0-9]/g, '_')}_quiz.json`;
   document.body.appendChild(a);
   a.click();
-  
+
   // Cleanup
   setTimeout(() => {
     document.body.removeChild(a);
@@ -1215,13 +1215,13 @@ function handleDownloadTxt() {
   const rawText = formatQuizAsPlainString(state.activeQuiz);
   const blob = new Blob([rawText], { type: 'text/plain;charset=utf-8' });
   const url = URL.createObjectURL(blob);
-  
+
   const a = document.createElement('a');
   a.href = url;
   a.download = `${state.activeQuiz.topic.toLowerCase().replace(/[^a-z0-9]/g, '_')}_quiz.txt`;
   document.body.appendChild(a);
   a.click();
-  
+
   // Cleanup
   setTimeout(() => {
     document.body.removeChild(a);
@@ -1233,7 +1233,7 @@ function handleDownloadTxt() {
 
 function handlePrintQuiz() {
   if (!state.activeQuiz) return;
-  
+
   // Automatically expand all explanations for full printed answer keys
   const allAccordions = DOM.questionsContainer.querySelectorAll('.explanation-content');
   const allToggles = DOM.questionsContainer.querySelectorAll('.explanation-toggle');
@@ -1282,12 +1282,12 @@ function renderTrophyShowcase(completedCount, hasPerfectScore, hasSpeedAnswer) {
 
 function updateDashboardStats() {
   DOM.statQuizzesGenerated.textContent = state.history.length;
-  
+
   let totalQuestions = 0;
   let completedCount = 0;
   let totalAccuracy = 0;
   const topicCounts = {};
-  
+
   state.history.forEach(quiz => {
     if (quiz.questions) {
       totalQuestions += quiz.questions.length;
@@ -1300,7 +1300,7 @@ function updateDashboardStats() {
       totalAccuracy += (quiz.scorePercentage || 0);
     }
   });
-  
+
   DOM.statTotalQuestions.textContent = totalQuestions;
   DOM.statQuizzesCompleted.textContent = completedCount;
 
@@ -1354,7 +1354,7 @@ function updateDashboardStats() {
 
 function renderDashboardActivity() {
   DOM.dashboardActivityList.innerHTML = '';
-  
+
   if (state.history.length === 0) {
     DOM.dashboardActivityList.innerHTML = `
       <div style="text-align: center; padding: 2rem; color: var(--text-muted); font-size: 0.9rem;">
@@ -1369,10 +1369,10 @@ function renderDashboardActivity() {
   recent.forEach(quiz => {
     const item = document.createElement('div');
     item.className = 'activity-item';
-    
+
     // Format timestamp
-    const date = quiz.timestamp ? new Date(quiz.timestamp).toLocaleDateString(undefined, {month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'}) : 'Unknown Date';
-    
+    const date = quiz.timestamp ? new Date(quiz.timestamp).toLocaleDateString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'Unknown Date';
+
     item.innerHTML = `
       <div>
         <div class="activity-title">${quiz.quizTitle || quiz.topic}</div>
@@ -1396,11 +1396,11 @@ function renderDashboardActivity() {
 // --- History List View & Filters ---
 function renderHistoryList(filterQuery = "") {
   DOM.historyGridContainer.innerHTML = '';
-  
+
   const filtered = state.history.filter(quiz => {
     const term = filterQuery.toLowerCase().trim();
     if (!term) return true;
-    
+
     const titleMatch = (quiz.quizTitle || "").toLowerCase().includes(term);
     const topicMatch = (quiz.topic || "").toLowerCase().includes(term);
     return titleMatch || topicMatch;
@@ -1456,7 +1456,7 @@ function renderHistoryList(filterQuery = "") {
 
     // Hook deletes
     card.querySelector('.btn-delete').addEventListener('click', () => {
-      if(confirm(`Are you sure you want to delete "${quiz.quizTitle || quiz.topic}"?`)) {
+      if (confirm(`Are you sure you want to delete "${quiz.quizTitle || quiz.topic}"?`)) {
         deleteQuizFromHistory(quiz.id);
       }
     });
@@ -1475,7 +1475,7 @@ function loadQuizToGenerateCanvas(quiz) {
 function deleteQuizFromHistory(quizId) {
   state.history = state.history.filter(quiz => quiz.id !== quizId);
   saveHistory();
-  
+
   // If the active quiz matches the deleted one, return results canvas to placeholder state
   if (state.activeQuiz && state.activeQuiz.id === quizId) {
     state.activeQuiz = null;
@@ -1506,7 +1506,7 @@ function syncSettingsApiKeyDisplay() {
 
 // --- Setup Event Listeners ---
 function setupEventListeners() {
-  
+
   // Sidebar routing events
   DOM.navLinks.forEach(link => {
     link.addEventListener('click', (e) => {
@@ -1578,15 +1578,15 @@ function setupEventListeners() {
 
     try {
       await validateApiKey(key);
-      
+
       // Successfully authenticated
       state.apiKey = key;
       localStorage.setItem('quizgem_api_key', key);
       updateApiStatus('connected');
-      
+
       DOM.authGateway.style.display = 'none';
       DOM.gatewayApiKey.value = ''; // Clean field
-      
+
       syncSettingsApiKeyDisplay();
       showToast("API Key validated! System online.", "success");
     } catch (err) {
@@ -1601,7 +1601,7 @@ function setupEventListeners() {
   // Generator submit handlers
   DOM.quizGeneratorForm.addEventListener('submit', async (e) => {
     e.preventDefault();
-    
+
     // Safety check API key
     if (!state.apiKey) {
       DOM.authGateway.style.display = 'flex';
@@ -1613,7 +1613,7 @@ function setupEventListeners() {
     const difficulty = DOM.quizDifficulty.value;
     const model = DOM.quizModel.value;
     const count = parseInt(DOM.quizCount.value, 10);
-    
+
     // Checked question types
     const types = [];
     if (DOM.typeMultipleChoice.checked) types.push('multiple_choice');
@@ -1638,12 +1638,12 @@ function setupEventListeners() {
 
     try {
       const generatedQuiz = await fetchQuizFromAI(topic, difficulty, model, count, types);
-      
+
       // Stamp metadata parameters
-      generatedQuiz.id = "quiz_" + Date.now() + "_" + Math.floor(Math.random()*1000);
+      generatedQuiz.id = "quiz_" + Date.now() + "_" + Math.floor(Math.random() * 1000);
       generatedQuiz.timestamp = Date.now();
       generatedQuiz.model = model;
-      
+
       // Backfill structure variables if the model missed them
       if (!generatedQuiz.topic) generatedQuiz.topic = topic;
       if (!generatedQuiz.difficulty) generatedQuiz.difficulty = difficulty;
@@ -1657,7 +1657,7 @@ function setupEventListeners() {
       navigateToPage('quiz');
       renderLuxuryQuizPlayer(generatedQuiz);
       showToast("AI Quiz synthetically crafted!", "success");
-      
+
       // Refresh suggestion chips for freshness
       renderSuggestionChips();
     } catch (err) {
@@ -1707,7 +1707,7 @@ function setupEventListeners() {
       localStorage.removeItem('quizgem_api_key');
       updateApiStatus('offline');
       syncSettingsApiKeyDisplay();
-      
+
       // Re-trigger Auth gateway
       DOM.authGateway.style.display = 'flex';
       showToast("API Key deleted. System offline.", "warning");
@@ -1728,7 +1728,7 @@ function setupEventListeners() {
     const confirmation = confirm("WARNING: This will permanently wipe your saved API key, default configuration presets, and all generated quiz histories. Proceed?");
     if (confirmation) {
       localStorage.clear();
-      
+
       // Reset state properties to defaults
       state.apiKey = null;
       state.history = [];
@@ -1744,10 +1744,10 @@ function setupEventListeners() {
       DOM.quizPlaceholder.style.display = 'flex';
       DOM.historySearchInput.value = '';
       DOM.quizTopicInput.value = '';
-      
+
       // Apply reset parameters
       applyInitialState();
-      
+
       showToast("System cache wiped. Reloading state gateway.", "warning");
     }
   });
