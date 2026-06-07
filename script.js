@@ -1,0 +1,1274 @@
+// --- QuizGem AI application controller ---
+
+// Default Application State
+const state = {
+  apiKey: null,
+  currentPage: 'dashboard',
+  theme: 'light',
+  history: [],
+  activeQuiz: null,
+  settings: {
+    defaultModel: 'gemini-2.5-flash',
+    defaultCount: '5'
+  },
+  sidebarOpen: false
+};
+
+// Suggestions Array for Topic Input
+const topicSuggestions = [
+  "Advanced JavaScript Async/Await",
+  "Quantum Physics Basics",
+  "World War II Milestones",
+  "Human Anatomy Systems",
+  "Artificial Intelligence Ethics",
+  "Ancient Roman Architecture",
+  "Python Algorithms and Data Structures",
+  "Marine Biology Ecosystems"
+];
+
+// In-Flight Copywriting Checklist for Generator Loading Overlay
+const loadingCopyPhrases = [
+  "Analyzing target topic parameters...",
+  "Drafting conceptual question matrices...",
+  "Synthesizing multiple choice distractors...",
+  "Structuring strict JSON answer objects...",
+  "Calibrating educational content explanations...",
+  "Validating schema format integrity..."
+];
+
+// --- DOM Nodes Cache ---
+let DOM = {};
+
+function cacheDOM() {
+  DOM = {
+    // Navigation & Layout
+    sidebar: document.getElementById('sidebar'),
+    sidebarBackdrop: document.getElementById('sidebarBackdrop'),
+    menuToggleBtn: document.getElementById('menuToggleBtn'),
+    logoLink: document.getElementById('logoLink'),
+    navLinks: document.querySelectorAll('.nav-link'),
+    pageSections: document.querySelectorAll('.page'),
+    pageTitle: document.getElementById('pageTitle'),
+    pageSubtitle: document.getElementById('pageSubtitle'),
+    themeToggleBtn: document.getElementById('themeToggleBtn'),
+    sunIcon: document.getElementById('sunIcon'),
+    moonIcon: document.getElementById('moonIcon'),
+    
+    // Status
+    sidebarApiBadge: document.getElementById('sidebarApiBadge'),
+    sidebarApiStatusText: document.getElementById('sidebarApiStatusText'),
+    
+    // Dashboard Page
+    statQuizzesGenerated: document.getElementById('statQuizzesGenerated'),
+    statTotalQuestions: document.getElementById('statTotalQuestions'),
+    statFavoriteTopic: document.getElementById('statFavoriteTopic'),
+    dashboardActivityList: document.getElementById('dashboardActivityList'),
+    dashboardGenerateCta: document.getElementById('dashboardGenerateCta'),
+    
+    // Generator Page Form
+    quizGeneratorForm: document.getElementById('quizGeneratorForm'),
+    quizTopicInput: document.getElementById('quizTopic'),
+    suggestionChipsContainer: document.getElementById('suggestionChipsContainer'),
+    quizDifficulty: document.getElementById('quizDifficulty'),
+    quizModel: document.getElementById('quizModel'),
+    quizCount: document.getElementById('quizCount'),
+    typeMultipleChoice: document.getElementById('typeMultipleChoice'),
+    typeTrueFalse: document.getElementById('typeTrueFalse'),
+    typeFillBlank: document.getElementById('typeFillBlank'),
+    generateSubmitBtn: document.getElementById('generateSubmitBtn'),
+    
+    // Generator Page Output Canvas
+    quizResultWrapper: document.getElementById('quizResultWrapper'),
+    quizPlaceholder: document.getElementById('quizPlaceholder'),
+    quizActiveContainer: document.getElementById('quizActiveContainer'),
+    renderedQuizTitle: document.getElementById('renderedQuizTitle'),
+    renderedQuizTopic: document.getElementById('renderedQuizTopic'),
+    renderedQuizDifficulty: document.getElementById('renderedQuizDifficulty'),
+    questionsContainer: document.getElementById('questionsContainer'),
+    
+    // Export Toolbar Buttons
+    exportCopyBtn: document.getElementById('exportCopyBtn'),
+    exportJsonBtn: document.getElementById('exportJsonBtn'),
+    exportTxtBtn: document.getElementById('exportTxtBtn'),
+    exportPrintBtn: document.getElementById('exportPrintBtn'),
+    
+    // History Page
+    historySearchInput: document.getElementById('historySearchInput'),
+    historyGridContainer: document.getElementById('historyGridContainer'),
+    
+    // Settings Page
+    settingDefaultModel: document.getElementById('settingDefaultModel'),
+    settingDefaultCount: document.getElementById('settingDefaultCount'),
+    settingsApiKeyInput: document.getElementById('settingsApiKeyInput'),
+    settingsKeyToggleBtn: document.getElementById('settingsKeyToggleBtn'),
+    settingsClearKeyBtn: document.getElementById('settingsClearKeyBtn'),
+    settingsChangeKeyBtn: document.getElementById('settingsChangeKeyBtn'),
+    nuclearResetBtn: document.getElementById('nuclearResetBtn'),
+    
+    // Overlays & Notifications
+    authGateway: document.getElementById('authGateway'),
+    gatewayAuthForm: document.getElementById('gatewayAuthForm'),
+    gatewayApiKey: document.getElementById('gatewayApiKey'),
+    gatewayKeyToggleBtn: document.getElementById('gatewayKeyToggleBtn'),
+    gatewaySaveBtn: document.getElementById('gatewaySaveBtn'),
+    gatewayEyeOpenIcon: document.getElementById('gatewayEyeOpenIcon'),
+    gatewayEyeClosedIcon: document.getElementById('gatewayEyeClosedIcon'),
+    loadingOverlay: document.getElementById('loadingOverlay'),
+    loadingCopyText: document.getElementById('loadingCopyText'),
+    toastContainer: document.getElementById('toastContainer')
+  };
+}
+
+// --- App Initialization ---
+window.addEventListener('DOMContentLoaded', () => {
+  cacheDOM();
+  loadLocalStorage();
+  setupEventListeners();
+  applyInitialState();
+});
+
+// --- Theme Management ---
+function setTheme(theme) {
+  state.theme = theme;
+  localStorage.setItem('quizgem_theme', theme);
+  document.documentElement.setAttribute('data-theme', theme);
+  
+  if (theme === 'dark') {
+    DOM.sunIcon.style.display = 'none';
+    DOM.moonIcon.style.display = 'block';
+  } else {
+    DOM.sunIcon.style.display = 'block';
+    DOM.moonIcon.style.display = 'none';
+  }
+}
+
+function toggleTheme() {
+  setTheme(state.theme === 'light' ? 'dark' : 'light');
+  showToast(`Switched to ${state.theme} mode`, 'info');
+}
+
+// --- LocalStorage Integration ---
+function loadLocalStorage() {
+  // Theme load
+  const savedTheme = localStorage.getItem('quizgem_theme');
+  if (savedTheme) {
+    state.theme = savedTheme;
+  } else {
+    // OS preference fallback
+    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    state.theme = prefersDark ? 'dark' : 'light';
+  }
+
+  // API Key load
+  state.apiKey = localStorage.getItem('quizgem_api_key');
+
+  // History load
+  const savedHistory = localStorage.getItem('quizgem_history');
+  if (savedHistory) {
+    try {
+      state.history = JSON.parse(savedHistory);
+    } catch (e) {
+      state.history = [];
+      localStorage.setItem('quizgem_history', JSON.stringify([]));
+    }
+  }
+
+  // Settings load
+  const savedSettings = localStorage.getItem('quizgem_settings');
+  if (savedSettings) {
+    try {
+      state.settings = JSON.parse(savedSettings);
+    } catch (e) {
+      // Keep state defaults
+    }
+  }
+}
+
+function saveHistory() {
+  localStorage.setItem('quizgem_history', JSON.stringify(state.history));
+  updateDashboardStats();
+}
+
+function saveSettings() {
+  localStorage.setItem('quizgem_settings', JSON.stringify(state.settings));
+}
+
+// --- Navigation & Routing SPA ---
+function applyInitialState() {
+  // Sync Theme
+  setTheme(state.theme);
+
+  // Sync API badge and gateways
+  updateApiStatus(state.apiKey ? 'connected' : 'offline');
+  if (!state.apiKey) {
+    DOM.authGateway.style.display = 'flex';
+  } else {
+    DOM.authGateway.style.display = 'none';
+  }
+
+  // Sync Settings Inputs
+  DOM.settingDefaultModel.value = state.settings.defaultModel;
+  DOM.settingDefaultCount.value = state.settings.defaultCount;
+  syncSettingsApiKeyDisplay();
+
+  // Sync Form Defaults
+  DOM.quizModel.value = state.settings.defaultModel;
+  DOM.quizCount.value = state.settings.defaultCount;
+
+  // Render Stats & dashboard
+  updateDashboardStats();
+  renderDashboardActivity();
+  
+  // Set default chips topics dynamically
+  renderSuggestionChips();
+
+  // Navigate to dashboard initially
+  navigateToPage(state.currentPage);
+}
+
+function navigateToPage(pageId) {
+  state.currentPage = pageId;
+  
+  // Deactivate all nav links and page views
+  DOM.navLinks.forEach(link => {
+    if (link.getAttribute('data-target') === pageId) {
+      link.classList.add('active');
+    } else {
+      link.classList.remove('active');
+    }
+  });
+
+  DOM.pageSections.forEach(section => {
+    if (section.id === `page-${pageId}`) {
+      section.classList.add('active');
+    } else {
+      section.classList.remove('active');
+    }
+  });
+
+  // Header updates depending on page
+  let title = "Dashboard";
+  let subtitle = "Overview of your generated quizzes and metrics";
+  
+  switch(pageId) {
+    case 'dashboard':
+      title = "Dashboard";
+      subtitle = "Overview of your generated quizzes and metrics";
+      updateDashboardStats();
+      renderDashboardActivity();
+      break;
+    case 'generate':
+      title = "Generate Quiz";
+      subtitle = "Construct customizable assessments using Gemini AI models";
+      break;
+    case 'history':
+      title = "Quiz History";
+      subtitle = "Browse, filter, and reload your previously generated tests";
+      renderHistoryList();
+      break;
+    case 'settings':
+      title = "System Settings";
+      subtitle = "Configure application parameters and local data stores";
+      break;
+  }
+
+  DOM.pageTitle.textContent = title;
+  DOM.pageSubtitle.textContent = subtitle;
+
+  // Close sidebar drawer on mobile
+  closeSidebar();
+}
+
+function toggleSidebar() {
+  state.sidebarOpen = !state.sidebarOpen;
+  if (state.sidebarOpen) {
+    DOM.sidebar.classList.add('active');
+    DOM.sidebarBackdrop.classList.add('active');
+  } else {
+    closeSidebar();
+  }
+}
+
+function closeSidebar() {
+  state.sidebarOpen = false;
+  DOM.sidebar.classList.remove('active');
+  DOM.sidebarBackdrop.classList.remove('active');
+}
+
+// --- API Status Badge ---
+function updateApiStatus(status) {
+  if (status === 'connected') {
+    DOM.sidebarApiBadge.classList.add('connected');
+    DOM.sidebarApiStatusText.textContent = "API Connected";
+  } else {
+    DOM.sidebarApiBadge.classList.remove('connected');
+    DOM.sidebarApiStatusText.textContent = "API Key Missing";
+  }
+}
+
+// --- Toast Notifications ---
+function showToast(message, type = 'info') {
+  const toast = document.createElement('div');
+  toast.className = `toast toast-${type}`;
+  
+  // Icon definition
+  let iconSvg = '';
+  switch(type) {
+    case 'success':
+      iconSvg = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
+      break;
+    case 'error':
+      iconSvg = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>`;
+      break;
+    case 'warning':
+      iconSvg = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>`;
+      break;
+    default:
+      iconSvg = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>`;
+  }
+
+  toast.innerHTML = `
+    <div class="toast-icon">${iconSvg}</div>
+    <div class="toast-message">${message}</div>
+  `;
+
+  DOM.toastContainer.appendChild(toast);
+
+  // Trigger browser paint to start transition
+  setTimeout(() => {
+    toast.classList.add('show');
+  }, 10);
+
+  // Auto clean up
+  setTimeout(() => {
+    toast.classList.remove('show');
+    // Wait for transition before deleting node
+    setTimeout(() => {
+      toast.remove();
+    }, 400);
+  }, 4000);
+}
+
+// --- API Key Gateway Validation ---
+async function validateApiKey(key) {
+  // Validation query sent directly to gemini-2.5-flash
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${key}`;
+  
+  const payload = {
+    contents: [
+      {
+        parts: [
+          {
+            text: "Hello"
+          }
+        ]
+      }
+    ],
+    generationConfig: {
+      maxOutputTokens: 5
+    }
+  };
+
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify(payload)
+  });
+
+  if (!response.ok) {
+    const errData = await response.json().catch(() => ({}));
+    const message = errData.error?.message || `HTTP error ${response.status}`;
+    throw new Error(message);
+  }
+
+  return true;
+}
+
+// --- Quiz Generation API Pipeline ---
+async function fetchQuizFromAI(topic, difficulty, model, count, types) {
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${state.apiKey}`;
+  
+  // Convert friendly names to standard schema formats
+  const typeLabels = types.map(t => {
+    if(t === 'multiple_choice') return "Multiple Choice (4 options)";
+    if(t === 'true_false') return "True/False (exactly two options: 'True' or 'False')";
+    if(t === 'fill_in_the_blank') return "Fill in the Blank (empty options array, exact correct text string)";
+    return t;
+  });
+
+  const promptText = `Generate a quiz about the topic '${topic}' at difficulty level '${difficulty}'.
+The quiz must contain exactly ${count} questions of these formats: ${typeLabels.join(', ')}.
+Distribute the question formats evenly if multiple formats are requested.
+Ensure questions are high quality and answers are detailed.`;
+
+  const payload = {
+    contents: [
+      {
+        parts: [
+          {
+            text: promptText
+          }
+        ]
+      }
+    ],
+    systemInstruction: {
+      parts: [
+        {
+          text: `You are an expert quiz creator. You must output only a valid JSON object matching the requested schema.
+For multiple_choice, options must contain exactly 4 text values, and correctAnswer must match one of the options exactly.
+For true_false, options must be exactly ["True", "False"], and correctAnswer must be either "True" or "False".
+For fill_in_the_blank, options must be an empty array [], and correctAnswer must be the exact short-answer word or phrase that completes the sentence.
+Do not format with Markdown formatting like \`\`\`json. Return pure JSON only.`
+        }
+      ]
+    },
+    generationConfig: {
+      responseMimeType: "application/json",
+      responseSchema: {
+        type: "OBJECT",
+        properties: {
+          quizTitle: { "type": "STRING" },
+          topic: { "type": "STRING" },
+          difficulty: { "type": "STRING" },
+          questions: {
+            "type": "ARRAY",
+            "items": {
+              "type": "OBJECT",
+              "properties": {
+                "id": { "type": "INTEGER" },
+                "type": { "type": "STRING", "description": "Must be exactly 'multiple_choice', 'true_false', or 'fill_in_the_blank'" },
+                "questionText": { "type": "STRING" },
+                "options": { 
+                  "type": "ARRAY", 
+                  "items": { "type": "STRING" }, 
+                  "description": "Array of choices. Keep empty for fill_in_the_blank."
+                },
+                "correctAnswer": { "type": "STRING", "description": "The correct answer value matching the option or blank text." },
+                "explanation": { "type": "STRING", "description": "Detailed educational explanation of why this answer is correct." }
+              },
+              "required": ["id", "type", "questionText", "options", "correctAnswer", "explanation"]
+            }
+          }
+        },
+        "required": ["quizTitle", "topic", "difficulty", "questions"]
+      }
+    }
+  };
+
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify(payload)
+  });
+
+  if (!response.ok) {
+    const errorBody = await response.json().catch(() => ({}));
+    const message = errorBody.error?.message || `HTTP ${response.status}`;
+    throw new Error(message);
+  }
+
+  const result = await response.json();
+  
+  if (!result.candidates?.[0]?.content?.parts?.[0]?.text) {
+    throw new Error("Invalid structure returned from Gemini models. No content parts found.");
+  }
+
+  let textResponse = result.candidates[0].content.parts[0].text.trim();
+  
+  // Sanity strip markdown backticks just in case
+  if (textResponse.startsWith('```')) {
+    textResponse = textResponse.replace(/^```json\s*/i, '').replace(/```$/, '').trim();
+  }
+
+  try {
+    return JSON.parse(textResponse);
+  } catch (parseError) {
+    console.error("Raw response parsing error. Payload was: ", textResponse);
+    throw new Error("Unable to parse generated text as JSON. Format error.");
+  }
+}
+
+// --- Async Loading UI Carousel ---
+let loadingIntervalId = null;
+function startLoadingSpinner() {
+  DOM.loadingOverlay.classList.add('active');
+  let counter = 0;
+  DOM.loadingCopyText.textContent = loadingCopyPhrases[0];
+  
+  loadingIntervalId = setInterval(() => {
+    counter = (counter + 1) % loadingCopyPhrases.length;
+    DOM.loadingCopyText.textContent = loadingCopyPhrases[counter];
+  }, 2200);
+}
+
+function stopLoadingSpinner() {
+  DOM.loadingOverlay.classList.remove('active');
+  if (loadingIntervalId) {
+    clearInterval(loadingIntervalId);
+    loadingIntervalId = null;
+  }
+}
+
+// --- Suggestion Chips Renderer ---
+function renderSuggestionChips() {
+  DOM.suggestionChipsContainer.innerHTML = '';
+  // Pick 4 random suggestions
+  const shuffled = [...topicSuggestions].sort(() => 0.5 - Math.random()).slice(0, 4);
+  shuffled.forEach(topic => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'suggestion-chip';
+    btn.textContent = topic.length > 20 ? topic.substring(0, 18) + '...' : topic;
+    btn.setAttribute('data-val', topic);
+    btn.addEventListener('click', () => {
+      DOM.quizTopicInput.value = topic;
+      DOM.quizTopicInput.focus();
+      // Visual feedback blink
+      DOM.quizTopicInput.style.borderColor = 'var(--accent)';
+      setTimeout(() => {
+        DOM.quizTopicInput.style.borderColor = '';
+      }, 500);
+    });
+    DOM.suggestionChipsContainer.appendChild(btn);
+  });
+}
+
+// --- Quiz Output Dynamic Renderer ---
+function renderActiveQuiz(quiz) {
+  // Store quiz title / meta info
+  DOM.renderedQuizTitle.textContent = quiz.quizTitle || "Untitled Assessment";
+  DOM.renderedQuizTopic.textContent = quiz.topic || "General Topic";
+  DOM.renderedQuizDifficulty.textContent = quiz.difficulty || "Medium";
+  
+  DOM.questionsContainer.innerHTML = '';
+
+  quiz.questions.forEach((q, idx) => {
+    const qIndex = idx + 1;
+    const card = document.createElement('div');
+    card.className = 'glass-card question-card';
+    card.setAttribute('data-id', q.id);
+
+    // Formatted type tag
+    let typeName = 'Multiple Choice';
+    if (q.type === 'true_false') typeName = 'True / False';
+    if (q.type === 'fill_in_the_blank') typeName = 'Fill in the Blank';
+
+    // Header Structure
+    const header = document.createElement('div');
+    header.className = 'question-card-header';
+    header.innerHTML = `
+      <span class="question-number-badge">Question ${qIndex}</span>
+      <span class="question-type-badge">${typeName}</span>
+    `;
+    card.appendChild(header);
+
+    // Question Text
+    const textNode = document.createElement('div');
+    textNode.className = 'question-text';
+    textNode.textContent = q.questionText;
+    card.appendChild(textNode);
+
+    // Interaction Body
+    const actionArea = document.createElement('div');
+    actionArea.className = 'question-action-area';
+
+    if (q.type === 'multiple_choice' || q.type === 'true_false') {
+      const optionsUl = document.createElement('ul');
+      optionsUl.className = 'options-list';
+      
+      q.options.forEach((opt, oIdx) => {
+        const letter = String.fromCharCode(65 + oIdx); // A, B, C, D
+        const li = document.createElement('li');
+        li.className = 'option-item';
+        li.setAttribute('tabindex', '0');
+        li.setAttribute('role', 'button');
+        li.innerHTML = `
+          <span><span class="option-letter">${letter}.</span><span class="option-text">${opt}</span></span>
+        `;
+        
+        // Option selection listener
+        const handleSelection = () => {
+          // Prevent double clicking
+          if (li.classList.contains('disabled')) return;
+          
+          const allOptions = optionsUl.querySelectorAll('.option-item');
+          allOptions.forEach(item => item.classList.add('disabled'));
+
+          const isCorrect = (opt.trim() === q.correctAnswer.trim());
+          if (isCorrect) {
+            li.classList.add('selected-correct');
+            showToast("Correct Answer!", "success");
+          } else {
+            li.classList.add('selected-incorrect');
+            showToast("Incorrect Answer", "error");
+            
+            // Reveal the correct option
+            allOptions.forEach(item => {
+              const itemTextNode = item.querySelector('.option-text');
+              if (itemTextNode && itemTextNode.textContent.trim() === q.correctAnswer.trim()) {
+                item.classList.add('reveal-correct');
+              }
+            });
+          }
+
+          // Expand Accordion Explanation
+          const accordionContent = card.querySelector('.explanation-content');
+          const accordionToggle = card.querySelector('.explanation-toggle');
+          if (accordionContent && accordionToggle) {
+            accordionToggle.classList.add('active');
+            accordionContent.classList.add('expanded');
+            accordionContent.style.maxHeight = accordionContent.scrollHeight + "px";
+          }
+        };
+
+        li.addEventListener('click', handleSelection);
+        li.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            handleSelection();
+          }
+        });
+
+        optionsUl.appendChild(li);
+      });
+      actionArea.appendChild(optionsUl);
+    } 
+    else if (q.type === 'fill_in_the_blank') {
+      const inputWrapper = document.createElement('div');
+      inputWrapper.className = 'blank-input-wrapper';
+      
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.className = 'form-control blank-input';
+      input.placeholder = 'Type your short answer here...';
+      
+      const submitBtn = document.createElement('button');
+      submitBtn.type = 'button';
+      submitBtn.className = 'btn btn-secondary blank-submit-btn';
+      submitBtn.textContent = 'Submit';
+      
+      const gradeBlankAnswer = () => {
+        const value = input.value.trim();
+        if (!value) {
+          showToast("Please enter an answer first.", "warning");
+          return;
+        }
+
+        input.disabled = true;
+        submitBtn.disabled = true;
+
+        // Perform case insensitive trim match
+        const match = (value.toLowerCase().trim() === q.correctAnswer.toLowerCase().trim());
+        if (match) {
+          input.classList.add('selected-correct');
+          input.style.borderColor = 'var(--color-success)';
+          showToast("Correct Answer!", "success");
+        } else {
+          input.classList.add('selected-incorrect');
+          input.style.borderColor = 'var(--color-error)';
+          showToast(`Incorrect. Correct answer is: ${q.correctAnswer}`, "error");
+        }
+
+        // Expand Accordion Explanation
+        const accordionContent = card.querySelector('.explanation-content');
+        const accordionToggle = card.querySelector('.explanation-toggle');
+        if (accordionContent && accordionToggle) {
+          accordionToggle.classList.add('active');
+          accordionContent.classList.add('expanded');
+          accordionContent.style.maxHeight = accordionContent.scrollHeight + "px";
+        }
+      };
+
+      submitBtn.addEventListener('click', gradeBlankAnswer);
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          gradeBlankAnswer();
+        }
+      });
+
+      inputWrapper.appendChild(input);
+      inputWrapper.appendChild(submitBtn);
+      actionArea.appendChild(inputWrapper);
+    }
+
+    card.appendChild(actionArea);
+
+    // Accordion Explanation block
+    const accordion = document.createElement('div');
+    accordion.className = 'explanation-accordion';
+    
+    const toggleBtn = document.createElement('button');
+    toggleBtn.type = 'button';
+    toggleBtn.className = 'explanation-toggle';
+    toggleBtn.innerHTML = `
+      <span>Educational Explanation</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="6 9 12 15 18 9"></polyline>
+      </svg>
+    `;
+    
+    const contentPanel = document.createElement('div');
+    contentPanel.className = 'explanation-content';
+    contentPanel.innerHTML = `
+      <div class="explanation-card">
+        <strong style="display:block; margin-bottom:0.25rem; color:var(--text-main)">Correct Answer:</strong>
+        <span style="display:block; margin-bottom:0.5rem; font-weight:600">${q.correctAnswer}</span>
+        ${q.explanation}
+      </div>
+    `;
+
+    toggleBtn.addEventListener('click', () => {
+      toggleBtn.classList.toggle('active');
+      contentPanel.classList.toggle('expanded');
+      
+      if (contentPanel.classList.contains('expanded')) {
+        contentPanel.style.maxHeight = contentPanel.scrollHeight + "px";
+      } else {
+        contentPanel.style.maxHeight = "0";
+      }
+    });
+
+    accordion.appendChild(toggleBtn);
+    accordion.appendChild(contentPanel);
+    card.appendChild(accordion);
+
+    DOM.questionsContainer.appendChild(card);
+  });
+}
+
+// --- Export Toolbar Handlers ---
+function formatQuizAsPlainString(quiz) {
+  let output = `========================================\n`;
+  output += `QUIZ: ${quiz.quizTitle || "AI Generated Quiz"}\n`;
+  output += `Topic: ${quiz.topic}\n`;
+  output += `Difficulty: ${quiz.difficulty}\n`;
+  output += `========================================\n\n`;
+
+  quiz.questions.forEach((q, idx) => {
+    output += `Question ${idx + 1} (${q.type === 'multiple_choice' ? 'Multiple Choice' : q.type === 'true_false' ? 'True/False' : 'Fill Blank'}):\n`;
+    output += `${q.questionText}\n`;
+    
+    if (q.type === 'multiple_choice' || q.type === 'true_false') {
+      q.options.forEach((opt, oIdx) => {
+        const letter = String.fromCharCode(65 + oIdx);
+        output += `  [ ] ${letter}) ${opt}\n`;
+      });
+    } else {
+      output += `  [ Answer: _______________________ ]\n`;
+    }
+    
+    output += `\n`;
+  });
+
+  output += `========================================\n`;
+  output += `ANSWER KEY & EXPLANATIONS\n`;
+  output += `========================================\n\n`;
+
+  quiz.questions.forEach((q, idx) => {
+    output += `Q${idx + 1}: ${q.correctAnswer}\n`;
+    output += `Explanation: ${q.explanation}\n\n`;
+  });
+
+  return output;
+}
+
+function handleCopyQuiz() {
+  if (!state.activeQuiz) return;
+  const rawText = formatQuizAsPlainString(state.activeQuiz);
+  navigator.clipboard.writeText(rawText)
+    .then(() => {
+      showToast("Quiz copied to clipboard!", "success");
+    })
+    .catch(err => {
+      showToast("Failed to copy quiz. Access denied.", "error");
+    });
+}
+
+function handleDownloadJson() {
+  if (!state.activeQuiz) return;
+  const jsonString = JSON.stringify(state.activeQuiz, null, 2);
+  const blob = new Blob([jsonString], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${state.activeQuiz.topic.toLowerCase().replace(/[^a-z0-9]/g, '_')}_quiz.json`;
+  document.body.appendChild(a);
+  a.click();
+  
+  // Cleanup
+  setTimeout(() => {
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }, 100);
+
+  showToast("JSON downloaded successfully!", "success");
+}
+
+function handleDownloadTxt() {
+  if (!state.activeQuiz) return;
+  const rawText = formatQuizAsPlainString(state.activeQuiz);
+  const blob = new Blob([rawText], { type: 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${state.activeQuiz.topic.toLowerCase().replace(/[^a-z0-9]/g, '_')}_quiz.txt`;
+  document.body.appendChild(a);
+  a.click();
+  
+  // Cleanup
+  setTimeout(() => {
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }, 100);
+
+  showToast("TXT downloaded successfully!", "success");
+}
+
+function handlePrintQuiz() {
+  if (!state.activeQuiz) return;
+  
+  // Automatically expand all explanations for full printed answer keys
+  const allAccordions = DOM.questionsContainer.querySelectorAll('.explanation-content');
+  const allToggles = DOM.questionsContainer.querySelectorAll('.explanation-toggle');
+  allAccordions.forEach(acc => {
+    acc.classList.add('expanded');
+    acc.style.maxHeight = 'none';
+  });
+  allToggles.forEach(tog => {
+    tog.classList.add('active');
+  });
+
+  window.print();
+}
+
+// --- Dashboard Statistics and Feed ---
+function updateDashboardStats() {
+  DOM.statQuizzesGenerated.textContent = state.history.length;
+  
+  let totalQuestions = 0;
+  const topicCounts = {};
+  
+  state.history.forEach(quiz => {
+    if (quiz.questions) {
+      totalQuestions += quiz.questions.length;
+    }
+    if (quiz.topic) {
+      topicCounts[quiz.topic] = (topicCounts[quiz.topic] || 0) + 1;
+    }
+  });
+  
+  DOM.statTotalQuestions.textContent = totalQuestions;
+
+  // Determine Favorite Topic
+  let fav = "None";
+  let maxCount = 0;
+  for (const [topic, count] of Object.entries(topicCounts)) {
+    if (count > maxCount) {
+      maxCount = count;
+      fav = topic;
+    }
+  }
+
+  DOM.statFavoriteTopic.textContent = fav;
+  DOM.statFavoriteTopic.title = fav; // Tooltip in case it overflows
+}
+
+function renderDashboardActivity() {
+  DOM.dashboardActivityList.innerHTML = '';
+  
+  if (state.history.length === 0) {
+    DOM.dashboardActivityList.innerHTML = `
+      <div style="text-align: center; padding: 2rem; color: var(--text-muted); font-size: 0.9rem;">
+        No recent activity. Generate a quiz to populate logs!
+      </div>
+    `;
+    return;
+  }
+
+  // Load last 3 items
+  const recent = [...state.history].reverse().slice(0, 3);
+  recent.forEach(quiz => {
+    const item = document.createElement('div');
+    item.className = 'activity-item';
+    
+    // Format timestamp
+    const date = quiz.timestamp ? new Date(quiz.timestamp).toLocaleDateString(undefined, {month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'}) : 'Unknown Date';
+    
+    item.innerHTML = `
+      <div>
+        <div class="activity-title">${quiz.quizTitle || quiz.topic}</div>
+        <div class="activity-meta">${quiz.topic} • ${quiz.questions?.length || 0} Questions</div>
+      </div>
+      <div style="display: flex; gap: 0.5rem; align-items: center;">
+        <span class="activity-meta" style="margin-right: 0.5rem;">${date}</span>
+        <button class="btn btn-secondary" style="padding: 0.4rem 0.8rem; font-size: 0.75rem;">View</button>
+      </div>
+    `;
+
+    // Connect View button
+    item.querySelector('.btn').addEventListener('click', () => {
+      loadQuizToGenerateCanvas(quiz);
+    });
+
+    DOM.dashboardActivityList.appendChild(item);
+  });
+}
+
+// --- History List View & Filters ---
+function renderHistoryList(filterQuery = "") {
+  DOM.historyGridContainer.innerHTML = '';
+  
+  const filtered = state.history.filter(quiz => {
+    const term = filterQuery.toLowerCase().trim();
+    if (!term) return true;
+    
+    const titleMatch = (quiz.quizTitle || "").toLowerCase().includes(term);
+    const topicMatch = (quiz.topic || "").toLowerCase().includes(term);
+    return titleMatch || topicMatch;
+  });
+
+  if (filtered.length === 0) {
+    DOM.historyGridContainer.innerHTML = `
+      <div class="history-empty-state">
+        <svg viewBox="0 0 24 24">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <h3>No Quizzes Found</h3>
+        <p>${filterQuery ? 'Adjust your search queries' : 'Quizzes you generate will list here'}.</p>
+      </div>
+    `;
+    return;
+  }
+
+  // Sort descending by timestamp
+  const sorted = [...filtered].sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+
+  sorted.forEach(quiz => {
+    const card = document.createElement('div');
+    card.className = 'glass-card history-card';
+
+    const date = quiz.timestamp ? new Date(quiz.timestamp).toLocaleDateString(undefined, {
+      year: 'numeric', month: 'short', day: 'numeric'
+    }) : 'Unknown Date';
+
+    card.innerHTML = `
+      <div class="history-card-header">
+        <span class="history-card-date">${date}</span>
+        <h4 class="history-card-title">${quiz.quizTitle || "Quiz Assessment"}</h4>
+        <div class="history-card-meta">
+          <span class="meta-badge badge-topic">${quiz.topic}</span>
+          <span class="meta-badge badge-difficulty">${quiz.difficulty}</span>
+        </div>
+        <div style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 0.5rem;">
+          Contains <strong>${quiz.questions?.length || 0}</strong> questions
+        </div>
+      </div>
+      <div class="history-card-actions">
+        <button class="btn btn-secondary btn-view">View Quiz</button>
+        <button class="btn btn-danger btn-delete" title="Purge Record" aria-label="Delete quiz">Delete</button>
+      </div>
+    `;
+
+    // Hook views
+    card.querySelector('.btn-view').addEventListener('click', () => {
+      loadQuizToGenerateCanvas(quiz);
+    });
+
+    // Hook deletes
+    card.querySelector('.btn-delete').addEventListener('click', () => {
+      if(confirm(`Are you sure you want to delete "${quiz.quizTitle || quiz.topic}"?`)) {
+        deleteQuizFromHistory(quiz.id);
+      }
+    });
+
+    DOM.historyGridContainer.appendChild(card);
+  });
+}
+
+function loadQuizToGenerateCanvas(quiz) {
+  state.activeQuiz = quiz;
+  navigateToPage('generate');
+  DOM.quizPlaceholder.style.display = 'none';
+  DOM.quizActiveContainer.style.display = 'flex';
+  
+  // Prep form inputs to match the loaded historical parameters
+  DOM.quizTopicInput.value = quiz.topic || "";
+  DOM.quizDifficulty.value = quiz.difficulty || "Medium";
+  
+  renderActiveQuiz(quiz);
+  showToast(`Loaded "${quiz.quizTitle || quiz.topic}"`, "info");
+}
+
+function deleteQuizFromHistory(quizId) {
+  state.history = state.history.filter(quiz => quiz.id !== quizId);
+  saveHistory();
+  
+  // If the active quiz matches the deleted one, return results canvas to placeholder state
+  if (state.activeQuiz && state.activeQuiz.id === quizId) {
+    state.activeQuiz = null;
+    DOM.quizActiveContainer.style.display = 'none';
+    DOM.quizPlaceholder.style.display = 'flex';
+  }
+
+  // Refresh current view if we are in history
+  if (state.currentPage === 'history') {
+    renderHistoryList(DOM.historySearchInput.value);
+  }
+
+  showToast("Quiz deleted from local records.", "success");
+}
+
+// --- Key Settings Form Synchronization ---
+function syncSettingsApiKeyDisplay() {
+  if (state.apiKey) {
+    DOM.settingsApiKeyInput.value = "••••••••••••••••••••••••••••••••";
+    DOM.settingsClearKeyBtn.disabled = false;
+    DOM.settingsChangeKeyBtn.textContent = "Change Key";
+  } else {
+    DOM.settingsApiKeyInput.value = "";
+    DOM.settingsClearKeyBtn.disabled = true;
+    DOM.settingsChangeKeyBtn.textContent = "Enter Key";
+  }
+}
+
+// --- Setup Event Listeners ---
+function setupEventListeners() {
+  
+  // Sidebar routing events
+  DOM.navLinks.forEach(link => {
+    link.addEventListener('click', (e) => {
+      e.preventDefault();
+      const target = link.getAttribute('data-target');
+      navigateToPage(target);
+    });
+  });
+
+  DOM.logoLink.addEventListener('click', (e) => {
+    e.preventDefault();
+    navigateToPage('dashboard');
+  });
+
+  // Mobile Hamburger toggles
+  DOM.menuToggleBtn.addEventListener('click', toggleSidebar);
+  DOM.sidebarBackdrop.addEventListener('click', closeSidebar);
+
+  // Theme Toggler
+  DOM.themeToggleBtn.addEventListener('click', toggleTheme);
+
+  // Dashboard CTA redirect
+  DOM.dashboardGenerateCta.addEventListener('click', () => {
+    navigateToPage('generate');
+  });
+
+  // Export Toolbar listeners
+  DOM.exportCopyBtn.addEventListener('click', handleCopyQuiz);
+  DOM.exportJsonBtn.addEventListener('click', handleDownloadJson);
+  DOM.exportTxtBtn.addEventListener('click', handleDownloadTxt);
+  DOM.exportPrintBtn.addEventListener('click', handlePrintQuiz);
+
+  // Gateway key visibility toggle
+  DOM.gatewayKeyToggleBtn.addEventListener('click', () => {
+    const isPass = (DOM.gatewayApiKey.type === 'password');
+    DOM.gatewayApiKey.type = isPass ? 'text' : 'password';
+    DOM.gatewayEyeOpenIcon.style.display = isPass ? 'none' : 'block';
+    DOM.gatewayEyeClosedIcon.style.display = isPass ? 'block' : 'none';
+  });
+
+  // Gateway form submissions
+  DOM.gatewayAuthForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const key = DOM.gatewayApiKey.value.trim();
+    if (!key) {
+      showToast("Please enter an API Key", "warning");
+      return;
+    }
+
+    DOM.gatewaySaveBtn.disabled = true;
+    DOM.gatewaySaveBtn.textContent = "Connecting...";
+
+    try {
+      await validateApiKey(key);
+      
+      // Successfully authenticated
+      state.apiKey = key;
+      localStorage.setItem('quizgem_api_key', key);
+      updateApiStatus('connected');
+      
+      DOM.authGateway.style.display = 'none';
+      DOM.gatewayApiKey.value = ''; // Clean field
+      
+      syncSettingsApiKeyDisplay();
+      showToast("API Key validated! System online.", "success");
+    } catch (err) {
+      console.error(err);
+      showToast(`Validation Failed: ${err.message}`, "error");
+    } finally {
+      DOM.gatewaySaveBtn.disabled = false;
+      DOM.gatewaySaveBtn.textContent = "Validate & Connect";
+    }
+  });
+
+  // Generator submit handlers
+  DOM.quizGeneratorForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    
+    // Safety check API key
+    if (!state.apiKey) {
+      DOM.authGateway.style.display = 'flex';
+      showToast("Authentication required to run AI generation.", "warning");
+      return;
+    }
+
+    const topic = DOM.quizTopicInput.value.trim();
+    const difficulty = DOM.quizDifficulty.value;
+    const model = DOM.quizModel.value;
+    const count = parseInt(DOM.quizCount.value, 10);
+    
+    // Checked question types
+    const types = [];
+    if (DOM.typeMultipleChoice.checked) types.push('multiple_choice');
+    if (DOM.typeTrueFalse.checked) types.push('true_false');
+    if (DOM.typeFillBlank.checked) types.push('fill_in_the_blank');
+
+    // Validations
+    if (!topic) {
+      showToast("Please supply a topic / subject query", "warning");
+      DOM.quizTopicInput.focus();
+      return;
+    }
+
+    if (types.length === 0) {
+      showToast("You must select at least one question format.", "warning");
+      return;
+    }
+
+    // Set UI to loading states
+    DOM.generateSubmitBtn.disabled = true;
+    startLoadingSpinner();
+
+    try {
+      const generatedQuiz = await fetchQuizFromAI(topic, difficulty, model, count, types);
+      
+      // Stamp metadata parameters
+      generatedQuiz.id = "quiz_" + Date.now() + "_" + Math.floor(Math.random()*1000);
+      generatedQuiz.timestamp = Date.now();
+      generatedQuiz.model = model;
+      
+      // Backfill structure variables if the model missed them
+      if (!generatedQuiz.topic) generatedQuiz.topic = topic;
+      if (!generatedQuiz.difficulty) generatedQuiz.difficulty = difficulty;
+
+      // Save to database
+      state.history.push(generatedQuiz);
+      saveHistory();
+
+      // Load results in view state
+      state.activeQuiz = generatedQuiz;
+      DOM.quizPlaceholder.style.display = 'none';
+      DOM.quizActiveContainer.style.display = 'flex';
+      
+      renderActiveQuiz(generatedQuiz);
+      showToast("AI Quiz synthetically crafted!", "success");
+      
+      // Refresh suggestion chips for freshness
+      renderSuggestionChips();
+    } catch (err) {
+      console.error(err);
+      showToast(`Generation Failed: ${err.message}`, "error");
+    } finally {
+      DOM.generateSubmitBtn.disabled = false;
+      stopLoadingSpinner();
+    }
+  });
+
+  // History search bar filter triggers
+  DOM.historySearchInput.addEventListener('input', (e) => {
+    renderHistoryList(e.target.value);
+  });
+
+  // Settings: Defaults sync
+  DOM.settingDefaultModel.addEventListener('change', (e) => {
+    state.settings.defaultModel = e.target.value;
+    saveSettings();
+    showToast("Default model preferences updated.", "success");
+  });
+
+  DOM.settingDefaultCount.addEventListener('change', (e) => {
+    state.settings.defaultCount = e.target.value;
+    saveSettings();
+    showToast("Default question counts updated.", "success");
+  });
+
+  // Settings: Key display toggler
+  DOM.settingsKeyToggleBtn.addEventListener('click', () => {
+    if (!state.apiKey) return;
+    const isMasked = (DOM.settingsApiKeyInput.type === 'password');
+    DOM.settingsApiKeyInput.type = isMasked ? 'text' : 'password';
+    if (isMasked) {
+      DOM.settingsApiKeyInput.value = state.apiKey;
+    } else {
+      DOM.settingsApiKeyInput.value = "••••••••••••••••••••••••••••••••";
+    }
+  });
+
+  // Settings: Key clear trigger
+  DOM.settingsClearKeyBtn.addEventListener('click', () => {
+    if (!state.apiKey) return;
+    if (confirm("Delete your Gemini API Key? AI generation processes will lock until re-linked.")) {
+      state.apiKey = null;
+      localStorage.removeItem('quizgem_api_key');
+      updateApiStatus('offline');
+      syncSettingsApiKeyDisplay();
+      
+      // Re-trigger Auth gateway
+      DOM.authGateway.style.display = 'flex';
+      showToast("API Key deleted. System offline.", "warning");
+    }
+  });
+
+  // Settings: Key change trigger
+  DOM.settingsChangeKeyBtn.addEventListener('click', () => {
+    // Open authentication portal
+    if (state.apiKey) {
+      DOM.gatewayApiKey.value = state.apiKey;
+    }
+    DOM.authGateway.style.display = 'flex';
+  });
+
+  // Settings: Nuclear reset database
+  DOM.nuclearResetBtn.addEventListener('click', () => {
+    const confirmation = confirm("WARNING: This will permanently wipe your saved API key, default configuration presets, and all generated quiz histories. Proceed?");
+    if (confirmation) {
+      localStorage.clear();
+      
+      // Reset state properties to defaults
+      state.apiKey = null;
+      state.history = [];
+      state.activeQuiz = null;
+      state.theme = 'light';
+      state.settings = {
+        defaultModel: 'gemini-2.5-flash',
+        defaultCount: '5'
+      };
+
+      // Reset DOM Canvas layouts
+      DOM.quizActiveContainer.style.display = 'none';
+      DOM.quizPlaceholder.style.display = 'flex';
+      DOM.historySearchInput.value = '';
+      DOM.quizTopicInput.value = '';
+      
+      // Apply reset parameters
+      applyInitialState();
+      
+      showToast("System cache wiped. Reloading state gateway.", "warning");
+    }
+  });
+}

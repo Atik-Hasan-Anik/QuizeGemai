@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QuizGem - Premium AI Quiz Generator</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="shortcut icon" href="asset/favicon_io/favicon.ico" type="image/x-icon">
+  <script src="script.js" defer></script>
+</head>
+
+<body>
+
+  <!-- App Wrapper -->
+  <div class="app-container">
+
+    <!-- Sidebar Backdrop for Mobile -->
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar" id="sidebar">
+      <a href="#" class="sidebar-logo" id="logoLink">
+        <div class="logo-icon">
+          <!-- Sparkle / Cap Icon -->
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2L2 7l10 5 10-5-10-5z"></path>
+            <path d="M2 17l10 5 10-5"></path>
+            <path d="M2 12l10 5 10-5"></path>
+          </svg>
+        </div>
+        <span class="logo-text">QuizGem AI</span>
+      </a>
+
+      <nav class="sidebar-nav">
+        <a href="#" class="nav-link active" data-target="dashboard">
+          <svg viewBox="0 0 24 24">
+            <rect x="3" y="3" width="7" height="9" rx="1"></rect>
+            <rect x="14" y="3" width="7" height="5" rx="1"></rect>
+            <rect x="14" y="12" width="7" height="9" rx="1"></rect>
+            <rect x="3" y="16" width="7" height="5" rx="1"></rect>
+          </svg>
+          Dashboard
+        </a>
+        <a href="#" class="nav-link" data-target="generate">
+          <svg viewBox="0 0 24 24">
+            <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
+            <path d="M12 3v1M12 20v1"></path>
+            <!-- Custom Sparkle overlay -->
+            <path d="M19 12l1 2 2 1-2 1-1 2-1-2-2-1 2-1z" fill="currentColor" stroke="none"></path>
+          </svg>
+          Generate Quiz
+        </a>
+        <a href="#" class="nav-link" data-target="history">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+            stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <polyline points="12 6 12 12 16 14"></polyline>
+          </svg>
+          Quiz History
+        </a>
+        <a href="#" class="nav-link" data-target="settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+            stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path
+              d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z">
+            </path>
+          </svg>
+          Settings
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="api-status-badge" id="sidebarApiBadge">
+          <span class="status-dot"></span>
+          <span class="status-text" id="sidebarApiStatusText">API Offline</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Wrapper -->
+    <div class="main-wrapper">
+
+      <!-- Header -->
+      <header class="header">
+        <div class="header-title-area">
+          <h1 class="header-title" id="pageTitle">Dashboard</h1>
+          <span class="header-subtitle" id="pageSubtitle">Overview of your generated quizzes and metrics</span>
+        </div>
+
+        <div class="header-controls">
+          <!-- Theme Toggle -->
+          <button class="icon-btn" id="themeToggleBtn" aria-label="Toggle dark mode" title="Toggle theme">
+            <!-- Sun Icon (Visible in Light Theme) -->
+            <svg id="sunIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="5"></circle>
+              <line x1="12" y1="1" x2="12" y2="3"></line>
+              <line x1="12" y1="21" x2="12" y2="23"></line>
+              <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+              <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+              <line x1="1" y1="12" x2="3" y2="12"></line>
+              <line x1="21" y1="12" x2="23" y2="12"></line>
+              <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+              <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+            </svg>
+            <!-- Moon Icon (Visible in Dark Theme) -->
+            <svg id="moonIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round" style="display:none;">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
+          </button>
+
+          <!-- Mobile Hamburger Toggle -->
+          <button class="icon-btn menu-toggle" id="menuToggleBtn" aria-label="Open sidebar menu" title="Menu">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+              stroke-linejoin="round">
+              <line x1="3" y1="12" x2="21" y2="12"></line>
+              <line x1="3" y1="6" x2="21" y2="6"></line>
+              <line x1="3" y1="18" x2="21" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Page Content Layout -->
+      <main class="content-area">
+
+        <!-- 1. DASHBOARD PAGE -->
+        <section class="page active" id="page-dashboard">
+          <!-- Statistics Row -->
+          <div class="metrics-grid">
+            <div class="glass-card metric-card">
+              <div class="metric-icon">
+                <svg viewBox="0 0 24 24">
+                  <path d="M12 2L2 7l10 5 10-5-10-5z"></path>
+                  <path d="M2 17l10 5 10-5"></path>
+                  <path d="M2 12l10 5 10-5"></path>
+                </svg>
+              </div>
+              <div class="metric-info">
+                <span class="metric-value" id="statQuizzesGenerated">0</span>
+                <span class="metric-label">Quizzes Generated</span>
+              </div>
+            </div>
+
+            <div class="glass-card metric-card">
+              <div class="metric-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                  stroke-linejoin="round">
+                  <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+                  <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                  <circle cx="12" cy="12" r="10"></circle>
+                </svg>
+              </div>
+              <div class="metric-info">
+                <span class="metric-value" id="statTotalQuestions">0</span>
+                <span class="metric-label">Questions Drafted</span>
+              </div>
+            </div>
+
+            <div class="glass-card metric-card">
+              <div class="metric-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                  stroke-linejoin="round">
+                  <path
+                    d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z">
+                  </path>
+                </svg>
+              </div>
+              <div class="metric-info">
+                <span class="metric-value" id="statFavoriteTopic"
+                  style="font-size: 1.25rem; word-break: break-all; min-height: 2.4rem; display: flex; align-items: center;">None</span>
+                <span class="metric-label">Favorite Topic</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Secondary Grid -->
+          <div class="dashboard-columns">
+            <div class="glass-card">
+              <h3 style="font-size: 1.2rem; margin-bottom: 0.5rem;">Recent Activity</h3>
+              <p style="font-size: 0.85rem; color: var(--text-muted);">Your latest generated topics</p>
+
+              <div class="recent-activity-list" id="dashboardActivityList">
+                <!-- Injected via JavaScript -->
+              </div>
+            </div>
+
+            <div class="glass-card quick-generate-card">
+              <div>
+                <h3 style="font-size: 1.2rem; margin-bottom: 0.5rem; color: var(--accent);">Need a new Quiz?</h3>
+                <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 1.5rem;">Configure custom
+                  options and let our high-grade AI structure comprehensive tests on any subject instantly.</p>
+              </div>
+              <button class="btn btn-primary" id="dashboardGenerateCta">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5"
+                  style="margin-right: 0.25rem;">
+                  <line x1="12" y1="5" x2="12" y2="19"></line>
+                  <line x1="5" y1="12" x2="19" y2="12"></line>
+                </svg>
+                Create Now
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. GENERATE QUIZ PAGE -->
+        <section class="page" id="page-generate">
+          <div class="generator-split">
+
+            <!-- Left Options Card -->
+            <form class="glass-card" id="quizGeneratorForm" style="display: flex; flex-direction: column; gap: 1.5rem;"
+              novalidate>
+              <h2 style="font-size: 1.35rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.75rem;">
+                Quiz Parameters</h2>
+
+              <!-- Topic Input -->
+              <div class="form-group">
+                <label for="quizTopic">Topic / Subject</label>
+                <input type="text" id="quizTopic" class="form-control" placeholder="Enter topic..." required
+                  autocomplete="off">
+                <div class="suggestion-chips" id="suggestionChipsContainer">
+                  <button type="button" class="suggestion-chip" data-val="Advanced JavaScript Async/Await">Async
+                    JS</button>
+                  <button type="button" class="suggestion-chip" data-val="Quantum Physics Basics">Quantum
+                    Physics</button>
+                  <button type="button" class="suggestion-chip" data-val="World War II Milestones">WWII History</button>
+                  <button type="button" class="suggestion-chip" data-val="Human Anatomy Systems">Human Anatomy</button>
+                </div>
+              </div>
+
+              <!-- Difficulty Level -->
+              <div class="form-group">
+                <label for="quizDifficulty">Difficulty Level</label>
+                <select id="quizDifficulty" class="form-control">
+                  <option value="Easy">Easy</option>
+                  <option value="Medium" selected>Medium</option>
+                  <option value="Hard">Hard</option>
+                  <option value="Expert">Expert</option>
+                </select>
+              </div>
+
+              <!-- AI Model -->
+              <div class="form-group">
+                <label for="quizModel">AI Generation Model</label>
+                <select id="quizModel" class="form-control">
+                  <option value="gemini-2.5-flash" selected>Gemini 2.5 Flash</option>
+                  <option value="gemini-2.5-pro">Gemini 2.5 Pro</option>
+                  <option value="gemini-1.5-flash">Gemini 1.5 Flash</option>
+                  <option value="gemini-1.5-pro">Gemini 1.5 Pro</option>
+                </select>
+              </div>
+
+              <!-- Question Count -->
+              <div class="form-group">
+                <label for="quizCount">Question Count</label>
+                <select id="quizCount" class="form-control">
+                  <option value="5" selected>5 Questions</option>
+                  <option value="10">10 Questions</option>
+                  <option value="15">15 Questions</option>
+                  <option value="20">20 Questions</option>
+                  <option value="25">25 Questions</option>
+                  <option value="50">50 Questions</option>
+                </select>
+              </div>
+
+              <!-- Question Types -->
+              <div class="form-group">
+                <label>Supported Formats</label>
+                <div class="checkbox-group">
+                  <label class="checkbox-label" title="Standard multiple choice questions with four options">
+                    <input type="checkbox" id="typeMultipleChoice" value="multiple_choice" checked>
+                    <span class="custom-checkbox"></span>
+                    Multiple Choice
+                  </label>
+                  <label class="checkbox-label" title="Questions with True or False answers">
+                    <input type="checkbox" id="typeTrueFalse" value="true_false" checked>
+                    <span class="custom-checkbox"></span>
+                    True / False
+                  </label>
+                  <label class="checkbox-label" title="Questions where you write in the answer text">
+                    <input type="checkbox" id="typeFillBlank" value="fill_in_the_blank" checked>
+                    <span class="custom-checkbox"></span>
+                    Fill in the Blank
+                  </label>
+                </div>
+              </div>
+
+              <button type="submit" class="btn btn-primary" id="generateSubmitBtn"
+                style="margin-top: 1rem; width: 100%;">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5"
+                  style="margin-right: 0.25rem;">
+                  <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
+                  <path d="M12 3v1M12 20v1"></path>
+                </svg>
+                Generate Quiz
+              </button>
+            </form>
+
+            <!-- Right Results Canvas -->
+            <div id="quizResultWrapper" style="display: flex; flex-direction: column; gap: 1.5rem; width: 100%;">
+
+              <!-- Placeholder State -->
+              <div class="result-placeholder" id="quizPlaceholder">
+                <svg viewBox="0 0 24 24">
+                  <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"></path>
+                  <polyline points="14 2 14 8 20 8"></polyline>
+                  <line x1="16" y1="13" x2="8" y2="13"></line>
+                  <line x1="16" y1="17" x2="8" y2="17"></line>
+                  <line x1="10" y1="9" x2="8" y2="9"></line>
+                </svg>
+                <h3 style="margin-bottom: 0.25rem; font-family: var(--font-display);">No Quiz Loaded</h3>
+                <p>Configure parameters on the left and submit to generate or view historical quizzes.</p>
+              </div>
+
+              <!-- Real Quiz Panel -->
+              <div id="quizActiveContainer" style="display: none; flex-direction: column; gap: 1.5rem;">
+
+                <!-- Quiz Meta + Exports -->
+                <div class="glass-card quiz-header-card">
+                  <div class="quiz-meta-info">
+                    <h2 id="renderedQuizTitle" style="font-size: 1.4rem; font-weight: 800;">Quiz Title</h2>
+                    <div class="quiz-meta-badges">
+                      <span class="meta-badge badge-topic" id="renderedQuizTopic">Topic</span>
+                      <span class="meta-badge badge-difficulty" id="renderedQuizDifficulty">Medium</span>
+                    </div>
+                  </div>
+
+                  <div class="export-toolbar">
+                    <button class="icon-btn" id="exportCopyBtn" title="Copy Quiz to Clipboard"
+                      aria-label="Copy to clipboard">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                      </svg>
+                    </button>
+                    <button class="icon-btn" id="exportJsonBtn" title="Download JSON File" aria-label="Download JSON">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                        <polyline points="7 10 12 15 17 10"></polyline>
+                        <line x1="12" y1="15" x2="12" y2="3"></line>
+                      </svg>
+                    </button>
+                    <button class="icon-btn" id="exportTxtBtn" title="Download Text File" aria-label="Download text">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                        stroke-linejoin="round">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                        <polyline points="14 2 14 8 20 8"></polyline>
+                        <line x1="16" y1="13" x2="8" y2="13"></line>
+                        <line x1="16" y1="17" x2="8" y2="17"></line>
+                        <polyline points="10 9 9 9 8 9"></polyline>
+                      </svg>
+                    </button>
+                    <button class="icon-btn" id="exportPrintBtn" title="Print Quiz" aria-label="Print quiz">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="6 9 6 2 18 2 18 9"></polyline>
+                        <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+                        <rect x="6" y="14" width="12" height="8"></rect>
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Questions Container -->
+                <div class="quiz-questions-list" id="questionsContainer">
+                  <!-- Injected via JS -->
+                </div>
+
+              </div>
+
+            </div>
+
+          </div>
+        </section>
+
+        <!-- 3. QUIZ HISTORY PAGE -->
+        <section class="page" id="page-history">
+          <!-- Filters & Search -->
+          <div class="glass-card history-filters">
+            <div class="search-input-wrapper">
+              <svg viewBox="0 0 24 24">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+              <input type="text" id="historySearchInput" class="form-control search-input"
+                placeholder="Search quizzes by topic or title...">
+            </div>
+          </div>
+
+          <!-- History Grid -->
+          <div class="history-grid" id="historyGridContainer">
+            <!-- Injected via JavaScript -->
+          </div>
+        </section>
+
+        <!-- 4. SETTINGS PAGE -->
+        <section class="page" id="page-settings">
+
+          <!-- App Defaults Section -->
+          <div class="glass-card settings-section">
+            <h3 class="settings-section-title">Application Defaults</h3>
+            <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1.5rem;">Configure default settings
+              that apply when initializing the quiz generator.</p>
+
+            <div class="settings-row">
+              <div class="form-group">
+                <label for="settingDefaultModel">Default Model</label>
+                <select id="settingDefaultModel" class="form-control">
+                  <option value="gemini-2.5-flash">Gemini 2.5 Flash</option>
+                  <option value="gemini-2.5-pro">Gemini 2.5 Pro</option>
+                  <option value="gemini-1.5-flash">Gemini 1.5 Flash</option>
+                  <option value="gemini-1.5-pro">Gemini 1.5 Pro</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="settingDefaultCount">Default Question Count</label>
+                <select id="settingDefaultCount" class="form-control">
+                  <option value="5">5 Questions</option>
+                  <option value="10">10 Questions</option>
+                  <option value="15">15 Questions</option>
+                  <option value="20">20 Questions</option>
+                  <option value="25">25 Questions</option>
+                  <option value="50">50 Questions</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- API Settings -->
+          <div class="glass-card settings-section">
+            <h3 class="settings-section-title">API Key Settings</h3>
+            <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1.5rem;">Modify or clear your saved
+              Gemini API Key.</p>
+
+            <div style="max-width: 480px; display: flex; flex-direction: column; gap: 1rem;">
+              <div class="form-group" style="margin-bottom: 0;">
+                <label for="settingsApiKeyInput">Gemini API Key</label>
+                <div class="password-input-wrapper">
+                  <input type="password" id="settingsApiKeyInput" class="form-control"
+                    placeholder="Saved key is masked..." readonly>
+                  <button type="button" class="password-toggle-btn" id="settingsKeyToggleBtn"
+                    aria-label="Toggle password visibility" title="Show API Key">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                      <circle cx="12" cy="12" r="3"></circle>
+                    </svg>
+                  </button>
+                </div>
+              </div>
+
+              <div style="display: flex; gap: 0.75rem; margin-top: 0.5rem;">
+                <button type="button" class="btn btn-secondary" id="settingsClearKeyBtn" style="flex-grow: 1;">Delete
+                  Saved Key</button>
+                <button type="button" class="btn btn-primary" id="settingsChangeKeyBtn" style="flex-grow: 1;">Change
+                  Key</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Nuclear Zone -->
+          <div class="glass-card settings-section danger-zone">
+            <h3 class="settings-section-title danger-zone-title">Danger Zone</h3>
+            <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 1.5rem;">Perform system clears
+              and delete cached data permanently. This cannot be undone.</p>
+
+            <div>
+              <button class="btn btn-danger" id="nuclearResetBtn">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"
+                  style="margin-right: 0.25rem;">
+                  <polyline points="3 6 5 6 21 6"></polyline>
+                  <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                  <line x1="10" y1="11" x2="10" y2="17"></line>
+                  <line x1="14" y1="11" x2="14" y2="17"></line>
+                </svg>
+                Clear All Local Data
+              </button>
+            </div>
+          </div>
+
+        </section>
+
+      </main>
+
+    </div>
+
+  </div>
+
+  <!-- API KEY AUTH GATEWAY OVERLAY -->
+  <div class="auth-gateway" id="authGateway" style="display: none;">
+    <div class="glass-card auth-card">
+
+      <div class="auth-header">
+        <div class="auth-logo">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"
+            stroke-linejoin="round">
+            <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.778-7.778z"></path>
+            <path d="M12 18.5l2 1.5 2-2 1.5 2 2-2-1.5-2 1.5-2"></path>
+          </svg>
+        </div>
+        <h2 class="auth-title">Welcome to QuizGem</h2>
+        <p style="font-size: 0.85rem;">Input your Google AI Studio API Key to unlock premium dashboard quiz generations.
+        </p>
+      </div>
+
+      <form id="gatewayAuthForm" style="display: flex; flex-direction: column; gap: 1rem;" novalidate>
+        <div class="form-group" style="margin-bottom: 0;">
+          <label for="gatewayApiKey">Google Gemini API Key</label>
+          <div class="password-input-wrapper">
+            <input type="password" id="gatewayApiKey" class="form-control" placeholder="AIzaSy..." required
+              autocomplete="current-password">
+            <button type="button" class="password-toggle-btn" id="gatewayKeyToggleBtn"
+              aria-label="Toggle password visibility" title="Show Key">
+              <!-- Eye open icon -->
+              <svg id="gatewayEyeOpenIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+              <!-- Eye closed icon -->
+              <svg id="gatewayEyeClosedIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                style="display: none;">
+                <path
+                  d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24">
+                </path>
+                <line x1="1" y1="1" x2="23" y2="23"></line>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary" id="gatewaySaveBtn" style="margin-top: 0.5rem; width: 100%;">
+          Validate & Connect
+        </button>
+      </form>
+
+      <div class="auth-footer-note">
+        Your API key is saved safely in local, client-side browser storage and never uploaded to outside servers. Don't
+        have a key?
+        <a href="https://aistudio.google.com/" target="_blank" rel="noopener noreferrer">Get a free key here</a>.
+      </div>
+    </div>
+  </div>
+
+  <!-- DYNAMIC LOADING OVERLAY -->
+  <div class="loading-overlay" id="loadingOverlay">
+    <div class="loading-container">
+      <div class="spinner-ring"></div>
+      <div class="loading-title">Synthesizing Quiz</div>
+      <div class="loading-copy-wrapper">
+        <div class="loading-copy" id="loadingCopyText">Drafting questions...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FLOATING TOAST CONTAINER -->
+  <div class="toast-container" id="toastContainer"></div>
+
+</body>
+
+</html>
