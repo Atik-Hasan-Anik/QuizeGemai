@@ -176,6 +176,60 @@
                 <span class="metric-label">Favorite Topic</span>
               </div>
             </div>
+
+            <div class="glass-card metric-card" style="border-left: 4px solid var(--color-success);">
+              <div class="metric-icon" style="color: var(--color-success); background: var(--color-success-bg);">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                  <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                </svg>
+              </div>
+              <div class="metric-info">
+                <span class="metric-value" id="statQuizzesCompleted">0</span>
+                <span class="metric-label">Quizzes Completed</span>
+              </div>
+            </div>
+
+            <div class="glass-card metric-card" style="border-left: 4px solid var(--color-warning);">
+              <div class="metric-icon" style="color: var(--color-warning); background: var(--color-warning-bg);">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <line x1="12" y1="8" x2="12" y2="12"></line>
+                  <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                </svg>
+              </div>
+              <div class="metric-info">
+                <span class="metric-value" id="statAvgAccuracy">0%</span>
+                <span class="metric-label">Average Score</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Growth & Achievements Tracking -->
+          <div class="glass-card growth-track-card" style="margin-bottom: 1.5rem; display: flex; flex-wrap: wrap; gap: 2rem; align-items: center; justify-content: space-between; background: linear-gradient(135deg, var(--bg-surface) 0%, rgba(var(--accent-rgb), 0.05) 100%); border-left: 5px solid var(--accent);">
+            <div style="flex: 1; min-width: 280px;">
+              <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.5rem;">
+                <span style="font-size: 1.5rem;">🏆</span>
+                <h3 style="font-size: 1.25rem; font-weight: 800; color: var(--text-main);">Growth & Achievements</h3>
+              </div>
+              <p style="font-size: 0.9rem; color: var(--text-secondary); line-height: 1.5;" id="dashboardMotivationText">
+                You haven't completed any quizzes yet. Take your first quiz to begin your learning growth journey!
+              </p>
+            </div>
+            <div class="achievement-badge-container" style="display: flex; flex-direction: column; align-items: center; gap: 0.5rem; margin-right: 1rem;">
+              <div class="achievement-badge" id="dashboardRankBadge">Novice</div>
+              <div style="font-size: 0.75rem; font-weight: 700; text-transform: uppercase; color: var(--text-muted);" id="dashboardRankLabel">Scholar Tier</div>
+            </div>
+          </div>
+
+          <!-- Achievements Trophy Case -->
+          <div class="glass-card achievements-showcase-card" style="margin-bottom: 1.5rem;">
+            <h3 style="font-size: 1.25rem; font-weight: 800; color: var(--text-main); margin-bottom: 1.25rem; display: flex; align-items: center; gap: 0.5rem;">
+              <span>🏆</span> Trophy Showcase
+            </h3>
+            <div class="trophy-grid" id="dashboardTrophyGrid">
+              <!-- Populated via Javascript -->
+            </div>
           </div>
 
           <!-- Secondary Grid -->
@@ -477,6 +531,75 @@
                 </svg>
                 Clear All Local Data
               </button>
+            </div>
+          </div>
+
+        </section>
+
+        <!-- 5. LUXURY QUIZ PLAYER PAGE -->
+        <section class="page" id="page-quiz">
+          
+          <!-- Header for Quiz Player -->
+          <div class="glass-card quiz-player-header">
+            <div class="quiz-player-title-block">
+              <button class="icon-btn" id="quizPlayerBackBtn" title="Exit Quiz" aria-label="Exit Quiz">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="19" y1="12" x2="5" y2="12"></line>
+                  <polyline points="12 19 5 12 12 5"></polyline>
+                </svg>
+              </button>
+              <div class="quiz-player-title-info">
+                <h2 id="quizPlayerTitle" style="font-size: 1.5rem; font-weight: 800; line-height: 1.2;">Quiz Loading...</h2>
+                <div class="quiz-player-badges" style="display: flex; gap: 0.5rem; margin-top: 0.5rem;">
+                  <span class="meta-badge badge-topic" id="quizPlayerTopic">General Topic</span>
+                  <span class="meta-badge badge-difficulty" id="quizPlayerDifficulty">Medium</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Sleek Score/Progress Bar -->
+            <div class="quiz-player-progress-area">
+              <div class="progress-stats">
+                <span class="progress-label">Your Progress</span>
+                <span class="progress-value" id="quizPlayerProgressText">0 of 0 Completed</span>
+              </div>
+              <div class="progress-bar-wrapper">
+                <div class="progress-bar-fill" id="quizPlayerProgressBar" style="width: 0%;"></div>
+              </div>
+            </div>
+
+            <!-- Active Timer Widget -->
+            <div class="quiz-timer-widget" id="quizPlayerTimerWidget">
+              <span class="timer-icon">⏳</span>
+              <span id="quizPlayerTimerText">60s</span>
+            </div>
+          </div>
+
+          <div class="quiz-player-content">
+            <!-- Questions List -->
+            <div class="quiz-questions-list" id="quizPlayerQuestionsList">
+              <!-- Injected via JS -->
+            </div>
+
+            <!-- Luxury Score Summary Modal/Card -->
+            <div class="glass-card score-summary-card" id="quizPlayerScoreCard" style="display: none;">
+              <div class="score-circle-container">
+                <svg viewBox="0 0 36 36" class="circular-chart">
+                  <path class="circle-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                  <path class="circle" id="scoreCirclePath" stroke-dasharray="0, 100" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                  <text x="18" y="20.35" class="percentage" id="scorePercentageText">0%</text>
+                </svg>
+              </div>
+              <div class="score-details">
+                <h3 class="score-congrats">Quiz Completed!</h3>
+                <p class="score-stats-text" id="scorePointsText">You got 0 out of 0 questions correct.</p>
+                <span class="score-badge" id="scorePerformanceTag">Exemplary</span>
+                
+                <div class="score-actions" style="margin-top: 1.5rem; display: flex; gap: 0.75rem; width: 100%; justify-content: center;">
+                  <button class="btn btn-secondary" id="scorePlayerBackBtn">Dashboard</button>
+                  <button class="btn btn-primary" id="scorePlayerRetryBtn">Retry Quiz</button>
+                </div>
+              </div>
             </div>
           </div>
 

@@ -14,6 +14,8 @@ const state = {
   sidebarOpen: false
 };
 
+let activeQuizTimer = null;
+
 // Suggestions Array for Topic Input
 const topicSuggestions = [
   "Advanced JavaScript Async/Await",
@@ -62,8 +64,13 @@ function cacheDOM() {
     statQuizzesGenerated: document.getElementById('statQuizzesGenerated'),
     statTotalQuestions: document.getElementById('statTotalQuestions'),
     statFavoriteTopic: document.getElementById('statFavoriteTopic'),
+    statQuizzesCompleted: document.getElementById('statQuizzesCompleted'),
+    statAvgAccuracy: document.getElementById('statAvgAccuracy'),
     dashboardActivityList: document.getElementById('dashboardActivityList'),
     dashboardGenerateCta: document.getElementById('dashboardGenerateCta'),
+    dashboardMotivationText: document.getElementById('dashboardMotivationText'),
+    dashboardRankBadge: document.getElementById('dashboardRankBadge'),
+    dashboardRankLabel: document.getElementById('dashboardRankLabel'),
     
     // Generator Page Form
     quizGeneratorForm: document.getElementById('quizGeneratorForm'),
@@ -85,6 +92,25 @@ function cacheDOM() {
     renderedQuizTopic: document.getElementById('renderedQuizTopic'),
     renderedQuizDifficulty: document.getElementById('renderedQuizDifficulty'),
     questionsContainer: document.getElementById('questionsContainer'),
+    
+    // Luxury Quiz Player Page
+    quizPlayerTitle: document.getElementById('quizPlayerTitle'),
+    quizPlayerTopic: document.getElementById('quizPlayerTopic'),
+    quizPlayerDifficulty: document.getElementById('quizPlayerDifficulty'),
+    quizPlayerProgressText: document.getElementById('quizPlayerProgressText'),
+    quizPlayerProgressBar: document.getElementById('quizPlayerProgressBar'),
+    quizPlayerQuestionsList: document.getElementById('quizPlayerQuestionsList'),
+    quizPlayerScoreCard: document.getElementById('quizPlayerScoreCard'),
+    scoreCirclePath: document.getElementById('scoreCirclePath'),
+    scorePercentageText: document.getElementById('scorePercentageText'),
+    scorePointsText: document.getElementById('scorePointsText'),
+    scorePerformanceTag: document.getElementById('scorePerformanceTag'),
+    scorePlayerBackBtn: document.getElementById('scorePlayerBackBtn'),
+    scorePlayerRetryBtn: document.getElementById('scorePlayerRetryBtn'),
+    quizPlayerBackBtn: document.getElementById('quizPlayerBackBtn'),
+    quizPlayerTimerText: document.getElementById('quizPlayerTimerText'),
+    quizPlayerTimerWidget: document.getElementById('quizPlayerTimerWidget'),
+    dashboardTrophyGrid: document.getElementById('dashboardTrophyGrid'),
     
     // Export Toolbar Buttons
     exportCopyBtn: document.getElementById('exportCopyBtn'),
@@ -229,6 +255,11 @@ function applyInitialState() {
 function navigateToPage(pageId) {
   state.currentPage = pageId;
   
+  if (activeQuizTimer) {
+    clearInterval(activeQuizTimer);
+    activeQuizTimer = null;
+  }
+  
   // Deactivate all nav links and page views
   DOM.navLinks.forEach(link => {
     if (link.getAttribute('data-target') === pageId) {
@@ -269,6 +300,10 @@ function navigateToPage(pageId) {
     case 'settings':
       title = "System Settings";
       subtitle = "Configure application parameters and local data stores";
+      break;
+    case 'quiz':
+      title = "Quiz Player";
+      subtitle = "Luxury interactive assessment experience";
       break;
   }
 
@@ -741,6 +776,371 @@ function renderActiveQuiz(quiz) {
   });
 }
 
+function renderLuxuryQuizPlayer(quiz) {
+  if (activeQuizTimer) {
+    clearInterval(activeQuizTimer);
+    activeQuizTimer = null;
+  }
+
+  DOM.quizPlayerTitle.textContent = quiz.quizTitle || "Untitled Assessment";
+  DOM.quizPlayerTopic.textContent = quiz.topic || "General Topic";
+  DOM.quizPlayerDifficulty.textContent = quiz.difficulty || "Medium";
+  
+  DOM.quizPlayerQuestionsList.innerHTML = '';
+  DOM.quizPlayerQuestionsList.style.display = 'flex';
+  DOM.quizPlayerScoreCard.style.display = 'none';
+  DOM.quizPlayerTimerWidget.style.display = 'flex';
+
+  const total = quiz.questions.length;
+  const userAnswers = {};
+  let currentQuestionIndex = 0;
+  let secondsLeft = 60;
+  let questionStartTime = 0;
+
+  const startTimer = () => {
+    if (activeQuizTimer) clearInterval(activeQuizTimer);
+    secondsLeft = 60;
+    DOM.quizPlayerTimerText.textContent = "60s";
+    DOM.quizPlayerTimerWidget.classList.remove('warning');
+    questionStartTime = Date.now();
+
+    activeQuizTimer = setInterval(() => {
+      secondsLeft--;
+      DOM.quizPlayerTimerText.textContent = `${secondsLeft}s`;
+      
+      if (secondsLeft <= 10) {
+        DOM.quizPlayerTimerWidget.classList.add('warning');
+      }
+      
+      if (secondsLeft <= 0) {
+        clearInterval(activeQuizTimer);
+        activeQuizTimer = null;
+        handleTimeout();
+      }
+    }, 1000);
+  };
+
+  const handleTimeout = () => {
+    showToast("Time's Up!", "warning");
+    const q = quiz.questions[currentQuestionIndex];
+    userAnswers[q.id] = { answer: "[Time Expired]", isCorrect: false, timeTaken: 60 };
+
+    const activeCard = DOM.quizPlayerQuestionsList.querySelector(`.question-card[data-id="${q.id}"]`);
+    if (activeCard) {
+      if (q.type === 'multiple_choice' || q.type === 'true_false') {
+        const options = activeCard.querySelectorAll('.option-item');
+        options.forEach(opt => {
+          opt.classList.add('disabled');
+          const optText = opt.querySelector('.option-text')?.textContent.trim();
+          if (optText === q.correctAnswer.trim()) {
+            opt.classList.add('reveal-correct');
+          }
+        });
+      } else if (q.type === 'fill_in_the_blank') {
+        const input = activeCard.querySelector('.blank-input');
+        const submitBtn = activeCard.querySelector('.blank-submit-btn');
+        if (input) {
+          input.disabled = true;
+          input.classList.add('selected-incorrect');
+          input.style.borderColor = 'var(--color-error)';
+        }
+        if (submitBtn) submitBtn.disabled = true;
+      }
+
+      const accordionContent = activeCard.querySelector('.explanation-content');
+      const accordionToggle = activeCard.querySelector('.explanation-toggle');
+      if (accordionContent && accordionToggle) {
+        accordionToggle.classList.add('active');
+        accordionContent.classList.add('expanded');
+        accordionContent.style.maxHeight = accordionContent.scrollHeight + "px";
+      }
+
+      const nextBtn = activeCard.querySelector('.btn-next-question');
+      if (nextBtn) nextBtn.style.display = 'inline-flex';
+    }
+
+    updateQuizProgress(false);
+  };
+
+  const updateQuizProgress = (shouldProceed = true) => {
+    const answered = Object.keys(userAnswers).length;
+    DOM.quizPlayerProgressText.textContent = `${answered} of ${total} Completed`;
+    DOM.quizPlayerProgressBar.style.width = `${(answered / total) * 100}%`;
+
+    if (answered === total && shouldProceed) {
+      if (activeQuizTimer) {
+        clearInterval(activeQuizTimer);
+        activeQuizTimer = null;
+      }
+      DOM.quizPlayerTimerWidget.style.display = 'none';
+
+      let correctCount = 0;
+      let hasSpeedAnswer = false;
+      quiz.questions.forEach(q => {
+        const ans = userAnswers[q.id];
+        if (ans?.isCorrect) {
+          correctCount++;
+          if (ans.timeTaken <= 10) {
+            hasSpeedAnswer = true;
+          }
+        }
+      });
+
+      const percentage = Math.round((correctCount / total) * 100);
+      
+      quiz.completed = true;
+      quiz.score = correctCount;
+      quiz.scorePercentage = percentage;
+      quiz.hasSpeedAnswer = hasSpeedAnswer;
+      saveHistory();
+
+      setTimeout(() => {
+        DOM.quizPlayerQuestionsList.style.display = 'none';
+        DOM.quizPlayerScoreCard.style.display = 'flex';
+        
+        DOM.scoreCirclePath.setAttribute('stroke-dasharray', `${percentage}, 100`);
+        DOM.scorePercentageText.textContent = `${percentage}%`;
+        DOM.scorePointsText.textContent = `You got ${correctCount} out of ${total} questions correct.`;
+
+        let performance = "Keep Learning!";
+        if (percentage === 100) performance = "Perfect Score! Exemplary";
+        else if (percentage >= 80) performance = "Outstanding Work!";
+        else if (percentage >= 60) performance = "Great Effort!";
+        DOM.scorePerformanceTag.textContent = performance;
+        
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }, 1500);
+    }
+  };
+
+  const renderQuestion = (index) => {
+    DOM.quizPlayerQuestionsList.innerHTML = '';
+    const q = quiz.questions[index];
+    const qIndex = index + 1;
+
+    const card = document.createElement('div');
+    card.className = 'glass-card question-card';
+    card.setAttribute('data-id', q.id);
+    card.style.animation = 'fadeIn 0.5s ease-out forwards';
+
+    let typeName = 'Multiple Choice';
+    if (q.type === 'true_false') typeName = 'True / False';
+    if (q.type === 'fill_in_the_blank') typeName = 'Fill in the Blank';
+
+    const header = document.createElement('div');
+    header.className = 'question-card-header';
+    header.innerHTML = `
+      <span class="question-number-badge">Question ${qIndex} of ${total}</span>
+      <span class="question-type-badge">${typeName}</span>
+    `;
+    card.appendChild(header);
+
+    const textNode = document.createElement('div');
+    textNode.className = 'question-text';
+    textNode.textContent = q.questionText;
+    card.appendChild(textNode);
+
+    const actionArea = document.createElement('div');
+    actionArea.className = 'question-action-area';
+
+    if (q.type === 'multiple_choice' || q.type === 'true_false') {
+      const optionsUl = document.createElement('ul');
+      optionsUl.className = 'options-list';
+      
+      q.options.forEach((opt, oIdx) => {
+        const letter = String.fromCharCode(65 + oIdx);
+        const li = document.createElement('li');
+        li.className = 'option-item';
+        li.setAttribute('tabindex', '0');
+        li.setAttribute('role', 'button');
+        li.innerHTML = `
+          <span><span class="option-letter">${letter}.</span><span class="option-text">${opt}</span></span>
+        `;
+        
+        const handleSelection = () => {
+          if (li.classList.contains('disabled') || userAnswers[q.id]) return;
+          if (activeQuizTimer) {
+            clearInterval(activeQuizTimer);
+            activeQuizTimer = null;
+          }
+          
+          const allOptions = optionsUl.querySelectorAll('.option-item');
+          allOptions.forEach(item => item.classList.add('disabled'));
+
+          const timeTaken = Math.round((Date.now() - questionStartTime) / 1000);
+          const isCorrect = (opt.trim() === q.correctAnswer.trim());
+          userAnswers[q.id] = { answer: opt, isCorrect, timeTaken };
+
+          if (isCorrect) {
+            li.classList.add('selected-correct');
+            showToast("Correct Answer!", "success");
+          } else {
+            li.classList.add('selected-incorrect');
+            showToast("Incorrect Answer", "error");
+            
+            allOptions.forEach(item => {
+              const itemTextNode = item.querySelector('.option-text');
+              if (itemTextNode && itemTextNode.textContent.trim() === q.correctAnswer.trim()) {
+                item.classList.add('reveal-correct');
+              }
+            });
+          }
+
+          const accordionContent = card.querySelector('.explanation-content');
+          const accordionToggle = card.querySelector('.explanation-toggle');
+          if (accordionContent && accordionToggle) {
+            accordionToggle.classList.add('active');
+            accordionContent.classList.add('expanded');
+            accordionContent.style.maxHeight = accordionContent.scrollHeight + "px";
+          }
+
+          nextBtn.style.display = 'inline-flex';
+          updateQuizProgress(false);
+        };
+
+        li.addEventListener('click', handleSelection);
+        li.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            handleSelection();
+          }
+        });
+
+        optionsUl.appendChild(li);
+      });
+      actionArea.appendChild(optionsUl);
+    } 
+    else if (q.type === 'fill_in_the_blank') {
+      const inputWrapper = document.createElement('div');
+      inputWrapper.className = 'blank-input-wrapper';
+      
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.className = 'form-control blank-input';
+      input.placeholder = 'Type your short answer here...';
+      
+      const submitBtn = document.createElement('button');
+      submitBtn.type = 'button';
+      submitBtn.className = 'btn btn-secondary blank-submit-btn';
+      submitBtn.textContent = 'Submit';
+      
+      const gradeBlankAnswer = () => {
+        const value = input.value.trim();
+        if (!value) {
+          showToast("Please enter an answer first.", "warning");
+          return;
+        }
+        if (activeQuizTimer) {
+          clearInterval(activeQuizTimer);
+          activeQuizTimer = null;
+        }
+
+        input.disabled = true;
+        submitBtn.disabled = true;
+
+        const timeTaken = Math.round((Date.now() - questionStartTime) / 1000);
+        const match = (value.toLowerCase().trim() === q.correctAnswer.toLowerCase().trim());
+        userAnswers[q.id] = { answer: value, isCorrect: match, timeTaken };
+
+        if (match) {
+          input.classList.add('selected-correct');
+          input.style.borderColor = 'var(--color-success)';
+          showToast("Correct Answer!", "success");
+        } else {
+          input.classList.add('selected-incorrect');
+          input.style.borderColor = 'var(--color-error)';
+          showToast(`Incorrect. Correct answer is: ${q.correctAnswer}`, "error");
+        }
+
+        const accordionContent = card.querySelector('.explanation-content');
+        const accordionToggle = card.querySelector('.explanation-toggle');
+        if (accordionContent && accordionToggle) {
+          accordionToggle.classList.add('active');
+          accordionContent.classList.add('expanded');
+          accordionContent.style.maxHeight = accordionContent.scrollHeight + "px";
+        }
+
+        nextBtn.style.display = 'inline-flex';
+        updateQuizProgress(false);
+      };
+
+      submitBtn.addEventListener('click', gradeBlankAnswer);
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          gradeBlankAnswer();
+        }
+      });
+
+      inputWrapper.appendChild(input);
+      inputWrapper.appendChild(submitBtn);
+      actionArea.appendChild(inputWrapper);
+    }
+
+    card.appendChild(actionArea);
+
+    const accordion = document.createElement('div');
+    accordion.className = 'explanation-accordion';
+    
+    const toggleBtn = document.createElement('button');
+    toggleBtn.type = 'button';
+    toggleBtn.className = 'explanation-toggle';
+    toggleBtn.innerHTML = `
+      <span>Educational Explanation</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="6 9 12 15 18 9"></polyline>
+      </svg>
+    `;
+    
+    const contentPanel = document.createElement('div');
+    contentPanel.className = 'explanation-content';
+    contentPanel.innerHTML = `
+      <div class="explanation-card">
+        <strong style="display:block; margin-bottom:0.25rem; color:var(--text-main)">Correct Answer:</strong>
+        <span style="display:block; margin-bottom:0.5rem; font-weight:600">${q.correctAnswer}</span>
+        ${q.explanation}
+      </div>
+    `;
+
+    toggleBtn.addEventListener('click', () => {
+      toggleBtn.classList.toggle('active');
+      contentPanel.classList.toggle('expanded');
+      
+      if (contentPanel.classList.contains('expanded')) {
+        contentPanel.style.maxHeight = contentPanel.scrollHeight + "px";
+      } else {
+        contentPanel.style.maxHeight = "0";
+      }
+    });
+
+    accordion.appendChild(toggleBtn);
+    accordion.appendChild(contentPanel);
+    card.appendChild(accordion);
+
+    const nextBtn = document.createElement('button');
+    nextBtn.className = 'btn btn-primary btn-next-question';
+    nextBtn.style.cssText = 'margin-top: 1.5rem; display: none; align-self: flex-end;';
+    nextBtn.innerHTML = index + 1 === total ? 'Finish Quiz 🏁' : 'Next Question ➡️';
+    nextBtn.addEventListener('click', () => {
+      if (index + 1 < total) {
+        currentQuestionIndex++;
+        renderQuestion(currentQuestionIndex);
+      } else {
+        updateQuizProgress(true);
+      }
+    });
+    card.appendChild(nextBtn);
+
+    DOM.quizPlayerQuestionsList.appendChild(card);
+    startTimer();
+  };
+
+  DOM.quizPlayerProgressText.textContent = `0 of ${total} Completed`;
+  DOM.quizPlayerProgressBar.style.width = `0%`;
+
+  renderQuestion(0);
+}
+
 // --- Export Toolbar Handlers ---
 function formatQuizAsPlainString(quiz) {
   let output = `========================================\n`;
@@ -849,10 +1249,43 @@ function handlePrintQuiz() {
 }
 
 // --- Dashboard Statistics and Feed ---
+const achievementTrophies = [
+  { id: 'first_steps', title: 'First Conquest', desc: 'Successfully complete 1 quiz.', icon: '🎯', check: (stats) => stats.completed >= 1 },
+  { id: 'perfect_mind', title: 'Perfect Mind', desc: 'Get 100% accuracy on any quiz.', icon: '🧠', check: (stats) => stats.hasPerfectScore },
+  { id: 'scholar', title: 'Dedicated Scholar', desc: 'Complete 5 or more quizzes.', icon: '📚', check: (stats) => stats.completed >= 5 },
+  { id: 'sage', title: 'Sage Master', desc: 'Complete 10 or more quizzes.', icon: '🔮', check: (stats) => stats.completed >= 10 },
+  { id: 'speedy', title: 'Speed Demon', desc: 'Correctly answer a question in 10s.', icon: '⚡', check: (stats) => stats.hasSpeedAnswer }
+];
+
+function renderTrophyShowcase(completedCount, hasPerfectScore, hasSpeedAnswer) {
+  if (!DOM.dashboardTrophyGrid) return;
+  DOM.dashboardTrophyGrid.innerHTML = '';
+
+  const stats = {
+    completed: completedCount,
+    hasPerfectScore: hasPerfectScore,
+    hasSpeedAnswer: hasSpeedAnswer
+  };
+
+  achievementTrophies.forEach(trophy => {
+    const isUnlocked = trophy.check(stats);
+    const card = document.createElement('div');
+    card.className = `trophy-card ${isUnlocked ? 'unlocked' : ''}`;
+    card.innerHTML = `
+      <div class="trophy-icon">${trophy.icon}</div>
+      <div class="trophy-title">${trophy.title}</div>
+      <div class="trophy-desc">${trophy.desc}</div>
+    `;
+    DOM.dashboardTrophyGrid.appendChild(card);
+  });
+}
+
 function updateDashboardStats() {
   DOM.statQuizzesGenerated.textContent = state.history.length;
   
   let totalQuestions = 0;
+  let completedCount = 0;
+  let totalAccuracy = 0;
   const topicCounts = {};
   
   state.history.forEach(quiz => {
@@ -862,9 +1295,48 @@ function updateDashboardStats() {
     if (quiz.topic) {
       topicCounts[quiz.topic] = (topicCounts[quiz.topic] || 0) + 1;
     }
+    if (quiz.completed) {
+      completedCount++;
+      totalAccuracy += (quiz.scorePercentage || 0);
+    }
   });
   
   DOM.statTotalQuestions.textContent = totalQuestions;
+  DOM.statQuizzesCompleted.textContent = completedCount;
+
+  // Average Score Accuracy
+  const avgAccuracy = completedCount > 0 ? Math.round(totalAccuracy / completedCount) : 0;
+  DOM.statAvgAccuracy.textContent = `${avgAccuracy}%`;
+
+  // Determine Rank Badge and Motivational Text
+  let rank = "Novice";
+  let tier = "Scholar Tier";
+  let motivation = "You haven't completed any quizzes yet. Take your first quiz to begin your learning growth journey!";
+
+  if (completedCount > 0) {
+    if (completedCount >= 10) {
+      rank = "Grandmaster";
+      tier = "Sage Tier";
+      motivation = `Incredible dedication! You've conquered ${completedCount} quizzes with a stellar average of ${avgAccuracy}% accuracy. Keep pushing your cognitive boundaries!`;
+    } else if (completedCount >= 5) {
+      rank = "Expert";
+      tier = "Adept Tier";
+      motivation = `Superb progress! With ${completedCount} quizzes completed and a solid ${avgAccuracy}% average accuracy, you are rapidly ascending the cognitive ladder.`;
+    } else {
+      rank = "Initiate";
+      tier = "Apprentice Tier";
+      motivation = `Great start! You have successfully completed ${completedCount} quizzes with an average score of ${avgAccuracy}%. Keep testing your mind to level up your score.`;
+    }
+  }
+
+  if (DOM.dashboardRankBadge) DOM.dashboardRankBadge.textContent = rank;
+  if (DOM.dashboardRankLabel) DOM.dashboardRankLabel.textContent = tier;
+  if (DOM.dashboardMotivationText) DOM.dashboardMotivationText.textContent = motivation;
+
+  // Render trophies
+  const hasPerfectScore = state.history.some(q => q.completed && q.scorePercentage === 100);
+  const hasSpeedAnswer = state.history.some(q => q.completed && q.hasSpeedAnswer);
+  renderTrophyShowcase(completedCount, hasPerfectScore, hasSpeedAnswer);
 
   // Determine Favorite Topic
   let fav = "None";
@@ -995,15 +1467,8 @@ function renderHistoryList(filterQuery = "") {
 
 function loadQuizToGenerateCanvas(quiz) {
   state.activeQuiz = quiz;
-  navigateToPage('generate');
-  DOM.quizPlaceholder.style.display = 'none';
-  DOM.quizActiveContainer.style.display = 'flex';
-  
-  // Prep form inputs to match the loaded historical parameters
-  DOM.quizTopicInput.value = quiz.topic || "";
-  DOM.quizDifficulty.value = quiz.difficulty || "Medium";
-  
-  renderActiveQuiz(quiz);
+  navigateToPage('quiz');
+  renderLuxuryQuizPlayer(quiz);
   showToast(`Loaded "${quiz.quizTitle || quiz.topic}"`, "info");
 }
 
@@ -1066,6 +1531,23 @@ function setupEventListeners() {
   // Dashboard CTA redirect
   DOM.dashboardGenerateCta.addEventListener('click', () => {
     navigateToPage('generate');
+  });
+
+  // Luxury Quiz Player Navigation & Action Listeners
+  DOM.quizPlayerBackBtn.addEventListener('click', () => {
+    if (confirm("Are you sure you want to exit the current quiz? Your progress will be lost.")) {
+      navigateToPage('dashboard');
+    }
+  });
+
+  DOM.scorePlayerBackBtn.addEventListener('click', () => {
+    navigateToPage('dashboard');
+  });
+
+  DOM.scorePlayerRetryBtn.addEventListener('click', () => {
+    if (state.activeQuiz) {
+      renderLuxuryQuizPlayer(state.activeQuiz);
+    }
   });
 
   // Export Toolbar listeners
@@ -1172,10 +1654,8 @@ function setupEventListeners() {
 
       // Load results in view state
       state.activeQuiz = generatedQuiz;
-      DOM.quizPlaceholder.style.display = 'none';
-      DOM.quizActiveContainer.style.display = 'flex';
-      
-      renderActiveQuiz(generatedQuiz);
+      navigateToPage('quiz');
+      renderLuxuryQuizPlayer(generatedQuiz);
       showToast("AI Quiz synthetically crafted!", "success");
       
       // Refresh suggestion chips for freshness
