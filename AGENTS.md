@@ -13,7 +13,7 @@ QuizGem AI is a static, no-build browser SPA: `index.html` contains all views, `
 ## Architecture
 
 - SPA routing is driven by `.nav-link[data-target]` and matching `#page-<target>` sections. `navigateToPage()` toggles `.active`, updates the header, and cancels any running quiz timer.
-- `cacheDOM()` caches elements by exact ID and runs once on `DOMContentLoaded`; it does not null-check. Every ID added, renamed, or removed in `index.html` must be kept in sync there or startup will fail. `cacheDOM()` is the source of truth over README's DOM list.
+- `cacheDOM()` caches elements by exact ID and runs once on `DOMContentLoaded`; it does not null-check. Every ID added, renamed, or removed in `index.html` must be kept in sync there or startup will fail. `cacheDOM()` is the source of truth for required element IDs.
 - Runtime and persisted state live in `state` plus these `localStorage` keys: `quizgem_theme`, `quizgem_api_key`, `quizgem_history`, and `quizgem_settings`. Full quiz objects, including completion and score fields, are persisted in `quizgem_history`.
 - Quiz generation calls Gemini directly from the browser at `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`. The prompt, `responseSchema`, and JSON parser expect strict JSON. Keep question type values exactly `multiple_choice`, `true_false`, and `fill_in_the_blank`, and update the prompt/schema and renderer together.
 - The active quiz player is `renderLuxuryQuizPlayer()`, rendered into `#page-quiz`. `renderActiveQuiz()` targets the generator page and is never called; do not apply player fixes there.

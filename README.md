@@ -1,68 +1,109 @@
-# QuizGem AI Frontend
+# QuizGem AI
 
-This project is a browser-based quiz generator and player built around `script.js`. It uses the Google Gemini / Generative Language API to generate quizzes dynamically, then renders them in a rich SPA-style interface.
+QuizGem AI is a static, browser-based quiz generator and player. Enter a topic, choose a difficulty, model, question count, and question types, and the app asks Google Gemini to generate a structured quiz. You can then play it in an interactive SPA with a per-question timer, explanations, scoring, quiz history, achievements, and export options.
 
-## What `script.js` does
+**Live demo:** [https://atikhasananik.github.io/QuizeGemai/](https://atikhasananik.github.io/QuizeGemai/)
 
-- Implements a single-page application with pages for:
-  - Dashboard
-  - Quiz generation
-  - Quiz history
-  - Settings
-  - Quiz player
-- Handles theme switching (`light` / `dark`) and persists the preference in `localStorage`
-- Validates and stores a Gemini API key locally for AI-driven quiz generation
-- Sends prompt requests to the Gemini model and receives structured JSON quiz data
-- Renders quiz questions for:
-  - Multiple choice
-  - True/False
-  - Fill in the blank
-- Enables answer selection, grading, educational explanation reveal, and timed quiz play
-- Tracks quiz history, statistics, trophies, and activity feed in `localStorage`
-- Supports exporting the generated quiz as:
-  - Clipboard text
-  - JSON download
-  - Plain text download
-  - Print-friendly view
+The demo needs your own Google Gemini API key. The key stays in your browser's local storage and is sent directly to Google's Generative Language API.
 
-## Key features
+## Features
 
-- AI-driven quiz creation from a user-provided topic
-- Topic suggestion chips for guided prompt input
-- Local history store for generated quizzes
-- Custom app settings and default model/count preferences
-- Interactive mobile-style sidebar navigation
-- A luxury quiz player with per-question timer, progress tracking, and score card
-- API key validation and local persistence
+- AI-generated quizzes from any topic
+- Difficulty levels: Easy, Medium, Hard, Expert
+- Multiple-choice, true/false, and fill-in-the-blank questions
+- Configurable question count from 5 to 50
+- 60-second timer per question with progress tracking
+- Answer grading, correct-answer reveal, and educational explanations
+- Score card with percentage, points, and performance message
+- Quiz history with search, reload, and delete actions
+- Dashboard stats, activity feed, rank, and achievement trophies
+- Light/dark theme with saved preference
+- Export quizzes by clipboard, JSON, text, or print-friendly view
+- Responsive mobile-style sidebar navigation
+- No backend, build step, or database required
 
-## Required HTML structure
+## How it works
 
-`script.js` expects matching DOM elements in `index.html` with these IDs and classes:
+1. The app validates your Gemini API key with a small request to `gemini-3.5-flash-lite`.
+2. Quiz generation calls the selected Gemini model with a prompt and a strict JSON response schema.
+3. The generated quiz is parsed, stamped with an ID/timestamp/model, and saved to local history.
+4. The quiz player handles one question at a time, the timer, grading, and explanations.
+5. Completing the final question saves the score and refreshes dashboard statistics and trophies.
 
-- Navigation: `sidebar`, `sidebarBackdrop`, `menuToggleBtn`, `logoLink`, `.nav-link`, `.page`, `pageTitle`, `pageSubtitle`
-- Settings: `settingsApiKeyInput`, `settingsKeyToggleBtn`, `settingsClearKeyBtn`, `settingsChangeKeyBtn`, `nuclearResetBtn`
-- Generator: `quizGeneratorForm`, `quizTopic`, `suggestionChipsContainer`, `quizDifficulty`, `quizModel`, `quizCount`, `typeMultipleChoice`, `typeTrueFalse`, `typeFillBlank`, `generateSubmitBtn`
-- Quiz output: `quizResultWrapper`, `quizPlaceholder`, `quizActiveContainer`, `renderedQuizTitle`, `renderedQuizTopic`, `renderedQuizDifficulty`, `questionsContainer`
-- Player UI: `quizPlayerTitle`, `quizPlayerTopic`, `quizPlayerDifficulty`, `quizPlayerProgressText`, `quizPlayerProgressBar`, `quizPlayerQuestionsList`, `quizPlayerScoreCard`, `scoreCirclePath`, `scorePercentageText`, `scorePointsText`, `scorePerformanceTag`, `scorePlayerBackBtn`, `scorePlayerRetryBtn`, `quizPlayerBackBtn`, `quizPlayerTimerText`, `quizPlayerTimerWidget`
-- Export buttons: `exportCopyBtn`, `exportJsonBtn`, `exportTxtBtn`, `exportPrintBtn`
-- Dashboard stats: `statQuizzesGenerated`, `statTotalQuestions`, `statFavoriteTopic`, `statQuizzesCompleted`, `statAvgAccuracy`, `dashboardActivityList`, `dashboardGenerateCta`, `dashboardMotivationText`, `dashboardRankBadge`, `dashboardRankLabel`, `dashboardTrophyGrid`
-- History: `historySearchInput`, `historyGridContainer`
-- Auth overlay: `authGateway`, `gatewayAuthForm`, `gatewayApiKey`, `gatewayKeyToggleBtn`, `gatewaySaveBtn`, `gatewayEyeOpenIcon`, `gatewayEyeClosedIcon`, `loadingOverlay`, `loadingCopyText`, `toastContainer`
+Supported model IDs:
 
-## Setup
+| Model ID | Purpose |
+| --- | --- |
+| `gemini-3.8-flash` | Default quiz generation model |
+| `gemini-3.6-flash` | Alternative generation model |
+| `gemini-3.5-flash-lite` | Fast/cheap generation and API-key validation |
+| `gemini-3.1-flash-lite` | Lightweight generation option |
 
-1. Open `index.html` in a browser.
-2. Use the settings page to enter and validate your Gemini API key.
-3. Go to `Generate Quiz`, choose a topic and question types, then submit.
-4. Play the generated quiz, view history, and export results.
+Model IDs are defined in `script.js` and must also match both model dropdowns in `index.html`. Gemini model availability can change, so retired IDs need to be replaced in all three places.
 
-## Notes
+## Getting started
 
-- This script is designed for a browser environment using the Fetch API and DOM manipulation.
-- It stores user state in `localStorage`.
-- The app requires a valid Google Gemini Generative Language API key for quiz generation.
-- If the AI response is not valid JSON, generation fails with an error message.
+### Prerequisites
 
-## File
+- A modern browser with JavaScript enabled
+- A Google Gemini API key from [Google AI Studio](https://aistudio.google.com/app/apikey)
 
-- `script.js` — main application logic for QuizGem AI
+### Run locally
+
+This project has no package manager or build step. Serve the repository root:
+
+```bash
+git clone https://github.com/atikhasananik/QuizeGemai.git
+cd QuizeGemai
+python3 -m http.server 8000
+```
+
+Then open [http://localhost:8000](http://localhost:8000).
+
+### Connect your API key
+
+1. Open the app.
+2. Enter your Gemini API key in the welcome overlay and select **Validate & Connect**.
+3. If you need to change or remove the key later, use the **Settings** page.
+
+The key is stored in `localStorage` as plain text. Do not use this setup with a sensitive or unrestricted production key.
+
+## Project structure
+
+```text
+.
+├── index.html                 # All app views, forms, overlays, and player markup
+├── style.css                  # Design tokens, themes, responsive and print styles
+├── script.js                  # State, routing, Gemini requests, player, stats, storage
+├── asset/favicon_io/          # Favicons
+├── .github/workflows/static.yml  # GitHub Pages deployment
+├── AGENTS.md                  # Repository-specific notes for coding agents
+└── README.md
+```
+
+The app is a single-page application. Navigation links use `data-target` attributes and activate matching `page-<name>` sections. `cacheDOM()` in `script.js` caches elements by exact ID, so renaming an ID in `index.html` requires updating that function too.
+
+## Local data
+
+Everything is stored in the browser:
+
+| Key | Contents |
+| --- | --- |
+| `quizgem_theme` | `light` or `dark` |
+| `quizgem_api_key` | Saved Gemini API key |
+| `quizgem_history` | Generated quizzes, including completion and score data |
+| `quizgem_settings` | Default model and question count |
+
+History and settings are specific to the current browser. The **Clear All Local Data** button in Settings calls `localStorage.clear()`, which also removes the saved API key.
+
+## Deployment
+
+The GitHub Actions workflow in `.github/workflows/static.yml` deploys the repository root to GitHub Pages whenever `main` is updated. There is no build command; the source files are published as-is. The workflow uploads the entire repository, so avoid committing secrets.
+
+## Limitations
+
+- There is no backend or user account system. Quiz history does not sync across devices.
+- The Gemini API key is exposed to browser-side code by design. Use a restricted key and avoid public/shared devices.
+- AI output depends on the selected model. If Gemini does not return valid JSON, generation fails with an error message.
+- Model names and availability may change over time.
+- There is no automated test suite; verify changes manually in the browser.
