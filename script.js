@@ -1,5 +1,16 @@
 // --- QuizGem AI application controller ---
 
+// Supported Gemini models; keep in sync with the selects in index.html.
+const DEFAULT_MODEL = 'gemini-3.8-flash';
+const VALIDATION_MODEL = 'gemini-3.5-flash-lite';
+const SUPPORTED_MODELS = [
+  'gemini-3.8-flash',
+  'gemini-3.6-flash',
+  'gemini-3.5-flash-lite',
+  'gemini-3.1-flash-lite'
+];
+const SUPPORTED_QUESTION_COUNTS = ['5', '10', '15', '20', '25', '50'];
+
 // Default Application State
 const state = {
   apiKey: null,
@@ -8,7 +19,7 @@ const state = {
   history: [],
   activeQuiz: null,
   settings: {
-    defaultModel: 'gemini-2.5-flash',
+    defaultModel: DEFAULT_MODEL,
     defaultCount: '5'
   },
   sidebarOpen: false
@@ -208,6 +219,17 @@ function loadLocalStorage() {
       // Keep state defaults
     }
   }
+
+  // Normalize settings saved before the model/count lineup changed.
+  if (!state.settings || typeof state.settings !== 'object') {
+    state.settings = { defaultModel: DEFAULT_MODEL, defaultCount: '5' };
+  }
+  if (!SUPPORTED_MODELS.includes(state.settings.defaultModel)) {
+    state.settings.defaultModel = DEFAULT_MODEL;
+  }
+  if (!SUPPORTED_QUESTION_COUNTS.includes(String(state.settings.defaultCount))) {
+    state.settings.defaultCount = '5';
+  }
 }
 
 function saveHistory() {
@@ -386,8 +408,8 @@ function showToast(message, type = 'info') {
 
 // --- API Key Gateway Validation ---
 async function validateApiKey(key) {
-  // Validation query sent directly to gemini-2.5-flash
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${key}`;
+  // Validation query uses the cheapest current model.
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${VALIDATION_MODEL}:generateContent?key=${key}`;
 
   const payload = {
     contents: [
@@ -1504,8 +1526,42 @@ function syncSettingsApiKeyDisplay() {
   }
 }
 
+// --- Select Arrow Direction ---
+function setupSelectIndicators() {
+  const wrappers = document.querySelectorAll('.select-wrapper');
+
+  wrappers.forEach(wrapper => {
+    const select = wrapper.querySelector('select');
+    if (!select) return;
+
+    const open = () => wrapper.classList.add('is-open');
+    const close = () => wrapper.classList.remove('is-open');
+
+    select.addEventListener('pointerdown', open);
+    select.addEventListener('keydown', (event) => {
+      if (['Enter', ' ', 'ArrowDown', 'ArrowUp'].includes(event.key)) {
+        open();
+      } else if (event.key === 'Escape' || event.key === 'Tab') {
+        close();
+      }
+    });
+    select.addEventListener('change', close);
+    select.addEventListener('blur', close);
+  });
+
+  // Clicking anywhere outside a select closes its arrow state.
+  document.addEventListener('pointerdown', (event) => {
+    wrappers.forEach(wrapper => {
+      if (!wrapper.contains(event.target)) {
+        wrapper.classList.remove('is-open');
+      }
+    });
+  });
+}
+
 // --- Setup Event Listeners ---
 function setupEventListeners() {
+  setupSelectIndicators();
 
   // Sidebar routing events
   DOM.navLinks.forEach(link => {
@@ -1735,7 +1791,7 @@ function setupEventListeners() {
       state.activeQuiz = null;
       state.theme = 'light';
       state.settings = {
-        defaultModel: 'gemini-2.5-flash',
+        defaultModel: DEFAULT_MODEL,
         defaultCount: '5'
       };
 

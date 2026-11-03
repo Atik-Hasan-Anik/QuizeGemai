@@ -296,36 +296,42 @@
               <!-- Difficulty Level -->
               <div class="form-group">
                 <label for="quizDifficulty">Difficulty Level</label>
-                <select id="quizDifficulty" class="form-control">
-                  <option value="Easy">Easy</option>
-                  <option value="Medium" selected>Medium</option>
-                  <option value="Hard">Hard</option>
-                  <option value="Expert">Expert</option>
-                </select>
+                <div class="select-wrapper">
+                  <select id="quizDifficulty" class="form-control">
+                    <option value="Easy">Easy</option>
+                    <option value="Medium" selected>Medium</option>
+                    <option value="Hard">Hard</option>
+                    <option value="Expert">Expert</option>
+                  </select>
+                </div>
               </div>
 
               <!-- AI Model -->
               <div class="form-group">
                 <label for="quizModel">AI Generation Model</label>
-                <select id="quizModel" class="form-control">
-                  <option value="gemini-2.5-flash" selected>Gemini 2.5 Flash</option>
-                  <option value="gemini-2.5-pro">Gemini 2.5 Pro</option>
-                  <option value="gemini-1.5-flash">Gemini 1.5 Flash</option>
-                  <option value="gemini-1.5-pro">Gemini 1.5 Pro</option>
-                </select>
+                <div class="select-wrapper">
+                  <select id="quizModel" class="form-control">
+                    <option value="gemini-3.8-flash" selected>Gemini 3.8 Flash</option>
+                    <option value="gemini-3.6-flash">Gemini 3.6 Flash</option>
+                    <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite</option>
+                    <option value="gemini-3.1-flash-lite">Gemini 3.1 Flash-Lite</option>
+                  </select>
+                </div>
               </div>
 
               <!-- Question Count -->
               <div class="form-group">
                 <label for="quizCount">Question Count</label>
-                <select id="quizCount" class="form-control">
-                  <option value="5" selected>5 Questions</option>
-                  <option value="10">10 Questions</option>
-                  <option value="15">15 Questions</option>
-                  <option value="20">20 Questions</option>
-                  <option value="25">25 Questions</option>
-                  <option value="50">50 Questions</option>
-                </select>
+                <div class="select-wrapper">
+                  <select id="quizCount" class="form-control">
+                    <option value="5" selected>5 Questions</option>
+                    <option value="10">10 Questions</option>
+                    <option value="15">15 Questions</option>
+                    <option value="20">20 Questions</option>
+                    <option value="25">25 Questions</option>
+                    <option value="50">50 Questions</option>
+                  </select>
+                </div>
               </div>
 
               <!-- Question Types -->
@@ -469,23 +475,27 @@
             <div class="settings-row">
               <div class="form-group">
                 <label for="settingDefaultModel">Default Model</label>
-                <select id="settingDefaultModel" class="form-control">
-                  <option value="gemini-2.5-flash">Gemini 2.5 Flash</option>
-                  <option value="gemini-2.5-pro">Gemini 2.5 Pro</option>
-                  <option value="gemini-1.5-flash">Gemini 1.5 Flash</option>
-                  <option value="gemini-1.5-pro">Gemini 1.5 Pro</option>
-                </select>
+                <div class="select-wrapper">
+                  <select id="settingDefaultModel" class="form-control">
+                    <option value="gemini-3.8-flash">Gemini 3.8 Flash</option>
+                    <option value="gemini-3.6-flash">Gemini 3.6 Flash</option>
+                    <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite</option>
+                    <option value="gemini-3.1-flash-lite">Gemini 3.1 Flash-Lite</option>
+                  </select>
+                </div>
               </div>
               <div class="form-group">
                 <label for="settingDefaultCount">Default Question Count</label>
-                <select id="settingDefaultCount" class="form-control">
-                  <option value="5">5 Questions</option>
-                  <option value="10">10 Questions</option>
-                  <option value="15">15 Questions</option>
-                  <option value="20">20 Questions</option>
-                  <option value="25">25 Questions</option>
-                  <option value="50">50 Questions</option>
-                </select>
+                <div class="select-wrapper">
+                  <select id="settingDefaultCount" class="form-control">
+                    <option value="5">5 Questions</option>
+                    <option value="10">10 Questions</option>
+                    <option value="15">15 Questions</option>
+                    <option value="20">20 Questions</option>
+                    <option value="25">25 Questions</option>
+                    <option value="50">50 Questions</option>
+                  </select>
+                </div>
               </div>
             </div>
           </div>
